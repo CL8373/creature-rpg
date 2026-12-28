@@ -1,0 +1,7 @@
+# Build output
+/build/
+
+# Personal editor and CMake settings
+/.vscode/
+/CMakeUserPresets.json
+/CMakeLists.txt.user

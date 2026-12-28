@@ -1,0 +1,31 @@
+#pragma once
+
+#include <QGraphicsItem>
+#include <QStringList>
+#include <QVector>
+
+// Tile types. Later this will come from Tiled JSON exports instead of strings.
+enum class Tile { Grass, TallGrass, Path, Tree, Water, HealPad };
+
+class TileMap : public QGraphicsItem {
+public:
+    static constexpr int TileSize = 16; // pixels per tile (GBA-style)
+
+    // Legend:  '.' grass   '"' tall grass   '=' path   'T' tree   '~' water   '+' heal pad
+    explicit TileMap(const QStringList& rows);
+
+    int width() const { return m_width; }
+    int height() const { return m_height; }
+
+    Tile tileAt(int x, int y) const;
+    bool isWalkable(int x, int y) const;
+
+    QRectF boundingRect() const override;
+    void paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
+               QWidget* widget) override;
+
+private:
+    int m_width = 0;
+    int m_height = 0;
+    QVector<Tile> m_tiles;
+};

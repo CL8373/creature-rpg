@@ -1,0 +1,48 @@
+#pragma once
+
+#include "Battle.h"
+
+#include <QGraphicsScene>
+#include <deque>
+
+// Draws a Battle and turns key presses into battle actions.
+class BattleScene : public QGraphicsScene {
+    Q_OBJECT
+public:
+    static constexpr int Width = 240; // same view size as the overworld
+    static constexpr int Height = 160;
+
+    BattleScene(Party& party, const Creature& wild, std::mt19937& rng,
+                QObject* parent = nullptr);
+
+    void handleKey(int key);
+    void tick(double dt);
+    Battle::Outcome outcome() const { return m_battle.outcome(); }
+
+signals:
+    void finished(); // the battle is over and all text has been read
+
+protected:
+    // Not drawBackground: Qt skips that when the view has its own background brush.
+    void drawForeground(QPainter* painter, const QRectF& rect) override;
+
+private:
+    enum class Mode { Message, Menu, Moves };
+
+    void play(std::vector<BattleEvent> events);
+    void advance();
+    void confirm();
+    int optionCount() const;
+    void drawStatus(QPainter* p, const QRectF& box, const Creature& c,
+                    double shownHp, bool isPlayer) const;
+    void drawTextBox(QPainter* p) const;
+
+    Battle m_battle;
+    std::deque<BattleEvent> m_queue;
+    BattleEvent m_current;
+    Mode m_mode = Mode::Message;
+    int m_cursor = 0;
+    double m_shownPlayerHp; // slides towards the real value
+    double m_shownWildHp;
+    double m_fade = 1.0; // black overlay when the battle opens
+};

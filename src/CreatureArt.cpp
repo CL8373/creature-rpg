@@ -1,0 +1,90 @@
+#include "CreatureArt.h"
+
+#include <QPainter>
+#include <algorithm>
+
+QColor typeColor(Type type) {
+    switch (type) {
+    case Type::Fire:   return QColor(232, 112, 56);
+    case Type::Water:  return QColor(80, 144, 224);
+    case Type::Grass:  return QColor(88, 176, 80);
+    case Type::Normal: break;
+    }
+    return QColor(176, 152, 128);
+}
+
+QString typeName(Type type) {
+    switch (type) {
+    case Type::Fire:   return "FIRE";
+    case Type::Water:  return "WATER";
+    case Type::Grass:  return "GRASS";
+    case Type::Normal: break;
+    }
+    return "NORMAL";
+}
+
+QFont pixelFont(int size) {
+    QFont font("Consolas");
+    font.setPixelSize(size);
+    font.setBold(true);
+    return font;
+}
+
+void drawCreature(QPainter* p, const Species& species, QPointF topLeft, bool fromBehind) {
+    const QColor body = typeColor(species.type);
+    p->save();
+    p->translate(topLeft);
+    p->setPen(Qt::NoPen);
+    p->setBrush(QColor(0, 0, 0, 50));
+    p->drawEllipse(QRectF(2, 40, 44, 9));
+
+    p->setBrush(body.darker(125));
+    switch (species.type) {
+    case Type::Fire: // pointed ears
+        p->drawPolygon(QPolygonF({{9, 20}, {11, 1}, {23, 12}}));
+        p->drawPolygon(QPolygonF({{39, 20}, {37, 1}, {25, 12}}));
+        break;
+    case Type::Water: // droplet tip
+        p->drawPolygon(QPolygonF({{14, 15}, {24, -2}, {34, 15}}));
+        break;
+    case Type::Grass: // leaves
+        p->drawEllipse(QRectF(8, 1, 16, 9));
+        p->drawEllipse(QRectF(24, 1, 16, 9));
+        break;
+    case Type::Normal: // wings
+        p->drawEllipse(QRectF(-1, 20, 13, 18));
+        p->drawEllipse(QRectF(36, 20, 13, 18));
+        break;
+    }
+
+    p->drawEllipse(QRectF(10, 38, 12, 7));
+    p->drawEllipse(QRectF(26, 38, 12, 7));
+    p->setBrush(body);
+    p->drawEllipse(QRectF(6, 8, 36, 35));
+
+    if (fromBehind) {
+        p->setBrush(body.lighter(120));
+        p->drawEllipse(QRectF(15, 14, 18, 8));
+    } else {
+        p->setBrush(body.lighter(145));
+        p->drawEllipse(QRectF(14, 26, 20, 15));
+        p->setBrush(Qt::white);
+        p->drawEllipse(QRectF(13, 15, 9, 10));
+        p->drawEllipse(QRectF(26, 15, 9, 10));
+        p->setBrush(Qt::black);
+        p->drawEllipse(QRectF(15, 18, 5, 6));
+        p->drawEllipse(QRectF(28, 18, 5, 6));
+    }
+    p->restore();
+}
+
+void drawBar(QPainter* p, const QRectF& r, double fraction, const QColor& color) {
+    p->fillRect(r, QColor(72, 72, 72));
+    p->fillRect(QRectF(r.x(), r.y(), r.width() * std::clamp(fraction, 0.0, 1.0), r.height()), color);
+}
+
+void drawHpBar(QPainter* p, const QRectF& r, double fraction) {
+    const QColor color = fraction > 0.5 ? QColor(72, 192, 80)
+                       : fraction > 0.2 ? QColor(232, 184, 48) : QColor(224, 64, 56);
+    drawBar(p, r, fraction, color);
+}

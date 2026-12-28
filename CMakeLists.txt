@@ -1,0 +1,58 @@
+cmake_minimum_required(VERSION 3.16)
+project(CreatureRPG VERSION 0.1 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+
+add_executable(CreatureRPG
+    src/main.cpp
+    src/Game.h
+    src/Game.cpp
+    src/TileMap.h
+    src/TileMap.cpp
+    src/Player.h
+    src/Player.cpp
+    src/Creature.h
+    src/Creature.cpp
+    src/Battle.h
+    src/Battle.cpp
+    src/BattleScene.h
+    src/BattleScene.cpp
+    src/CreatureArt.h
+    src/CreatureArt.cpp
+    src/PartyScene.h
+    src/PartyScene.cpp
+    src/SaveGame.h
+    src/SaveGame.cpp
+)
+
+target_link_libraries(CreatureRPG PRIVATE Qt6::Widgets)
+
+set_target_properties(CreatureRPG PROPERTIES
+    WIN32_EXECUTABLE ON
+    MACOSX_BUNDLE ON
+)
+
+# Copy the Qt and compiler DLLs next to the exe so it runs from anywhere.
+if(WIN32 AND TARGET Qt6::windeployqt)
+    add_custom_command(TARGET CreatureRPG POST_BUILD
+        COMMAND Qt6::windeployqt --compiler-runtime --no-translations "$<TARGET_FILE:CreatureRPG>"
+        VERBATIM
+    )
+endif()
+
+# Battle rule tests (plain C++, no Qt).
+enable_testing()
+add_executable(BattleTests tests/battle_tests.cpp src/Creature.cpp src/Battle.cpp)
+target_include_directories(BattleTests PRIVATE src)
+target_link_options(BattleTests PRIVATE $<$<BOOL:${MINGW}>:-static>)
+add_test(NAME BattleTests COMMAND BattleTests)
+
+# Save file tests (Qt Core only).
+add_executable(SaveTests tests/save_tests.cpp src/Creature.cpp src/Battle.cpp src/SaveGame.cpp)
+target_include_directories(SaveTests PRIVATE src)
+target_link_libraries(SaveTests PRIVATE Qt6::Core)
+add_test(NAME SaveTests COMMAND SaveTests)

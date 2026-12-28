@@ -1,0 +1,57 @@
+#include "SaveGame.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSaveFile>
+
+namespace {
+constexpr int kSaveVersion = 1;
+}
+
+bool writeSave(const QString& path, const SaveData& data) {
+    QJsonArray party;
+    for (const Creature& c : data.party) {
+        party.append(QJsonObject{{"species", QString::fromStdString(c.name())},
+                                 {"xp", c.xp()},
+                                 {"hp", c.hp()}});
+    }
+    const QJsonObject root{{"version", kSaveVersion},
+                           {"x", data.tile.x()},
+                           {"y", data.tile.y()},
+                           {"party", party}};
+
+    if (!QDir().mkpath(QFileInfo(path).absolutePath()))
+        return false;
+    // QSaveFile only replaces the old save once the new one is fully written.
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly))
+        return false;
+    file.write(QJsonDocument(root).toJson());
+    return file.commit();
+}
+
+std::optional<SaveData> readSave(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return std::nullopt;
+    const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+    if (root["version"].toInt() != kSaveVersion)
+        return std::nullopt;
+
+    SaveData data;
+    data.tile = QPoint(root["x"].toInt(-1), root["y"].toInt(-1));
+    for (const QJsonValue& value : root["party"].toArray()) {
+        const QJsonObject c = value.toObject();
+        const Species* species = findSpecies(c["species"].toString().toStdString());
+        if (!species || !c["xp"].isDouble() || !c["hp"].isDouble())
+            return std::nullopt;
+        data.party.push_back(Creature::restore(*species, c["xp"].toInt(), c["hp"].toInt()));
+    }
+    if (data.party.empty() || data.party.size() > Battle::MaxPartySize)
+        return std::nullopt;
+    return data;
+}
