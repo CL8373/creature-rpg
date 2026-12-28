@@ -20,6 +20,7 @@ struct SaveData {
     Bag bag = {};
     QStringList collected = {};      // PickupInfo ids
     Place respawn = {};              // the last heal pad used
+    bool muted = false;
 };
 
 bool writeSave(const QString& path, const SaveData& data);

@@ -15,11 +15,11 @@ Battle::Battle(Party& party, Bag& bag, Party foes, std::string trainer, std::mt1
 std::vector<BattleEvent> Battle::start() {
     if (isTrainer()) {
         say(m_trainer + " wants to battle!");
-        say(m_trainer + " sent out " + foe().name() + "!");
+        say(m_trainer + " sent out " + foe().name() + "!", Sound::SendOut);
     } else {
         say("A wild " + foe().name() + " appeared!");
     }
-    say("Go, " + player().name() + "!");
+    say("Go, " + player().name() + "!", Sound::SendOut);
     return takeEvents();
 }
 
@@ -51,30 +51,30 @@ std::vector<BattleEvent> Battle::tryCatch() {
     if (m_outcome != Outcome::Ongoing)
         return {};
     if (isTrainer()) {
-        say("You can't catch a trainer's creature!");
+        say("You can't catch a trainer's creature!", Sound::Refuse);
         return takeEvents();
     }
     if (m_party.size() >= MaxPartySize) {
-        say("Your party is full!");
+        say("Your party is full!", Sound::Refuse);
         return takeEvents();
     }
 
     if (m_bag.orbs <= 0) {
-        say("You're out of capture orbs!");
+        say("You're out of capture orbs!", Sound::Refuse);
         return takeEvents();
     }
 
     --m_bag.orbs;
-    say("You threw a capture orb...");
+    say("You threw a capture orb...", Sound::Throw);
     // 30% at full health, rising to almost 90% when nearly fainted.
     const int percent = 30 + 60 * (foe().maxHp() - foe().hp()) / foe().maxHp();
     if (chance(percent)) {
         m_caught = true;
         m_outcome = Outcome::Caught;
-        say("Gotcha! " + foe().name() + " joined your party!");
+        say("Gotcha! " + foe().name() + " joined your party!", Sound::Caught);
         m_party.push_back(m_foes[m_foe]);
     } else {
-        say(foe().name() + " broke free!");
+        say(foe().name() + " broke free!", Sound::BreakFree);
         foeTurn();
     }
     return takeEvents();
@@ -84,16 +84,16 @@ std::vector<BattleEvent> Battle::usePotion() {
     if (m_outcome != Outcome::Ongoing)
         return {};
     if (m_bag.potions <= 0) {
-        say("You're out of potions!");
+        say("You're out of potions!", Sound::Refuse);
         return takeEvents();
     }
     if (player().hp() == player().maxHp()) {
-        say(player().name() + " is already at full health!");
+        say(player().name() + " is already at full health!", Sound::Refuse);
         return takeEvents();
     }
     --m_bag.potions;
     m_party[m_active].heal(Bag::PotionHeal);
-    say("You used a potion on " + player().name() + ".");
+    say("You used a potion on " + player().name() + ".", Sound::Heal);
     foeTurn();
     return takeEvents();
 }
@@ -103,12 +103,12 @@ std::vector<BattleEvent> Battle::swap() {
         return {};
     const int next = nextHealthy();
     if (next < 0) {
-        say("No one else can battle!");
+        say("No one else can battle!", Sound::Refuse);
         return takeEvents();
     }
     say("Come back, " + player().name() + "!");
     m_active = next;
-    say("Go, " + player().name() + "!");
+    say("Go, " + player().name() + "!", Sound::SendOut);
     foeTurn();
     return takeEvents();
 }
@@ -117,14 +117,14 @@ std::vector<BattleEvent> Battle::run() {
     if (m_outcome != Outcome::Ongoing)
         return {};
     if (isTrainer()) {
-        say("You can't run from a trainer battle!");
+        say("You can't run from a trainer battle!", Sound::Refuse);
         return takeEvents();
     }
     if (player().speed() >= foe().speed() || chance(60)) {
         m_outcome = Outcome::Ran;
-        say("Got away safely!");
+        say("Got away safely!", Sound::Run);
     } else {
-        say("Couldn't escape!");
+        say("Couldn't escape!", Sound::Refuse);
         foeTurn();
     }
     return takeEvents();
@@ -134,8 +134,8 @@ std::string Battle::foeName() const {
     return (isTrainer() ? "Foe " : "Wild ") + foe().name();
 }
 
-BattleEvent Battle::event(const std::string& text) const {
-    return {text, m_active, player(), m_foe, foe(), m_caught};
+BattleEvent Battle::event(const std::string& text, Sound sound) const {
+    return {text, m_active, player(), m_foe, foe(), m_caught, sound};
 }
 
 bool Battle::chance(int percent) {
@@ -152,15 +152,15 @@ int Battle::nextHealthy() const {
     return -1;
 }
 
-void Battle::say(const std::string& text) {
-    m_events.push_back(event(text));
+void Battle::say(const std::string& text, Sound sound) {
+    m_events.push_back(event(text, sound));
 }
 
 void Battle::attack(const Creature& attacker, Creature& defender, const Move& move,
                     const std::string& attackerName) {
     say(attackerName + " used " + move.name + "!");
     if (!chance(move.accuracy)) {
-        say("It missed!");
+        say("It missed!", Sound::Miss);
         return;
     }
 
@@ -172,11 +172,11 @@ void Battle::attack(const Creature& attacker, Creature& defender, const Move& mo
     defender.takeDamage(std::max(1, int(base * sameType * effect * roll)));
 
     if (effect > 1.0)
-        say("It's super effective!");
+        say("It's super effective!", Sound::StrongHit);
     else if (effect < 1.0)
-        say("It's not very effective...");
+        say("It's not very effective...", Sound::WeakHit);
     else
-        m_events.back() = event(m_events.back().text); // show the damage right away
+        m_events.back() = event(m_events.back().text, Sound::Hit); // show the damage right away
 }
 
 void Battle::foeTurn() {
@@ -188,7 +188,7 @@ void Battle::foeTurn() {
 }
 
 void Battle::onFoeFainted() {
-    say(foeName() + " fainted!");
+    say(foeName() + " fainted!", Sound::Faint);
 
     int xp = std::max(1, foe().species().xpYield * foe().level() / 7);
     if (isTrainer())
@@ -201,33 +201,33 @@ void Battle::onFoeFainted() {
 
     if (m_foe + 1 < int(m_foes.size())) {
         ++m_foe;
-        say(m_trainer + " sent out " + foe().name() + "!");
+        say(m_trainer + " sent out " + foe().name() + "!", Sound::SendOut);
         return;
     }
     m_outcome = Outcome::Won;
     if (isTrainer()) {
-        say("You defeated " + m_trainer + "!");
+        say("You defeated " + m_trainer + "!", Sound::Victory);
         return;
     }
     // Wild creatures sometimes drop items, so you can never run out for good.
     if (chance(30)) {
         ++m_bag.orbs;
-        say("You found a capture orb!");
+        say("You found a capture orb!", Sound::Pickup);
     } else if (chance(20)) {
         ++m_bag.potions;
-        say("You found a potion!");
+        say("You found a potion!", Sound::Pickup);
     }
 }
 
 void Battle::onLevelUp(const std::vector<Move>& oldMoves) {
-    say(player().name() + " grew to level " + std::to_string(player().level()) + "!");
+    say(player().name() + " grew to level " + std::to_string(player().level()) + "!", Sound::LevelUp);
 
     const std::string oldName = player().name();
     if (!player().species().evolvesInto.empty()
         && player().level() >= player().species().evolveLevel) {
         say("What? " + oldName + " is evolving!");
         m_party[m_active].tryEvolve();
-        say(oldName + " evolved into " + player().name() + "!");
+        say(oldName + " evolved into " + player().name() + "!", Sound::Evolve);
     }
 
     auto has = [](const std::vector<Move>& moves, const std::string& name) {
@@ -241,20 +241,20 @@ void Battle::onLevelUp(const std::vector<Move>& oldMoves) {
     }
     for (const Move& m : newMoves) {
         if (!has(oldMoves, m.name))
-            say(player().name() + " learned " + m.name + "!");
+            say(player().name() + " learned " + m.name + "!", Sound::Learn);
     }
 }
 
 void Battle::onPlayerFainted() {
-    say(player().name() + " fainted!");
+    say(player().name() + " fainted!", Sound::Faint);
     const int next = nextHealthy();
     if (next < 0) {
         m_outcome = Outcome::Lost;
-        say("You have no creatures left... You hurry back to heal.");
+        say("You have no creatures left... You hurry back to heal.", Sound::Defeat);
         return;
     }
     m_active = next;
-    say("Go, " + player().name() + "!");
+    say("Go, " + player().name() + "!", Sound::SendOut);
 }
 
 std::vector<BattleEvent> Battle::takeEvents() {

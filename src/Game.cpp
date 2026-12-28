@@ -6,6 +6,7 @@
 #include "Pickup.h"
 #include "Player.h"
 #include "SaveGame.h"
+#include "SoundPlayer.h"
 #include "TileMap.h"
 #include "World.h"
 
@@ -24,7 +25,8 @@ constexpr double kBannerSeconds = 2.5;
 } // namespace
 
 Game::Game(const QString& savePath, QWidget* parent)
-    : QGraphicsView(parent), m_rng(QRandomGenerator::global()->generate()), m_savePath(savePath) {
+    : QGraphicsView(parent), m_sounds(new SoundPlayer(this)),
+      m_rng(QRandomGenerator::global()->generate()), m_savePath(savePath) {
     setWindowTitle("Creature RPG");
     m_party.emplace_back(allSpecies().front(), 5); // starter
 
@@ -56,6 +58,10 @@ void Game::keyPressEvent(QKeyEvent* event) {
     if (event->isAutoRepeat())
         return;
     const int key = event->key();
+    if (key == Qt::Key_M) {
+        toggleSound();
+        return;
+    }
     if (m_battle) {
         m_battle->handleKey(key);
         return;
@@ -106,6 +112,19 @@ void Game::clearInput() {
     m_keyOrder.clear();
 }
 
+void Game::showBanner(const QString& text) {
+    m_banner = text;
+    m_bannerTime = kBannerSeconds;
+    viewport()->update();
+}
+
+void Game::toggleSound() {
+    m_sounds->setMuted(!m_sounds->muted());
+    showBanner(m_sounds->muted() ? "Sound off" : "Sound on");
+    m_sounds->play(Sound::Confirm);
+    saveGame();
+}
+
 void Game::tick() {
     const double dt = m_clock.restart() / 1000.0;
 
@@ -121,6 +140,7 @@ void Game::tick() {
         viewport()->update();
     }
 
+    m_bumpWait -= dt;
     handleInput();
     if (m_player->step(dt))
         onEnteredTile();
@@ -135,13 +155,19 @@ void Game::handleInput() {
 
     // Use the most recently pressed movement key that is still held.
     for (int i = m_keyOrder.size() - 1; i >= 0; --i) {
+        Direction dir;
         switch (m_keyOrder[i]) {
-        case Qt::Key_Up:    case Qt::Key_W: m_player->tryMove(Direction::Up);    return;
-        case Qt::Key_Down:  case Qt::Key_S: m_player->tryMove(Direction::Down);  return;
-        case Qt::Key_Left:  case Qt::Key_A: m_player->tryMove(Direction::Left);  return;
-        case Qt::Key_Right: case Qt::Key_D: m_player->tryMove(Direction::Right); return;
-        default: break;
+        case Qt::Key_Up:    case Qt::Key_W: dir = Direction::Up;    break;
+        case Qt::Key_Down:  case Qt::Key_S: dir = Direction::Down;  break;
+        case Qt::Key_Left:  case Qt::Key_A: dir = Direction::Left;  break;
+        case Qt::Key_Right: case Qt::Key_D: dir = Direction::Right; break;
+        default: continue;
         }
+        if (!m_player->tryMove(dir) && m_bumpWait <= 0) {
+            m_sounds->play(Sound::Bump);
+            m_bumpWait = 0.4;
+        }
+        return;
     }
 }
 
@@ -150,6 +176,7 @@ void Game::onEnteredTile() {
 
     for (const Exit& exit : m_mapInfo->exits) {
         if (exit.tile == t) {
+            m_sounds->play(Sound::Travel);
             enterMap({exit.toMap, exit.toTile}, m_player->facing());
             saveGame();
             return;
@@ -158,6 +185,7 @@ void Game::onEnteredTile() {
 
     if (Npc* trainer = trainerWatching(t)) {
         trainer->setAlert(true);
+        m_sounds->play(Sound::Alert);
         talkTo(trainer);
         return;
     }
@@ -171,6 +199,7 @@ void Game::onEnteredTile() {
             startWildBattle();
         break;
     case Tile::HealPad:
+        m_sounds->play(Sound::HealPad);
         healParty();
         m_respawn = {m_mapInfo->id, t};
         saveGame();
@@ -201,6 +230,8 @@ void Game::startTrainerBattle(Npc* npc) {
 void Game::showBattle(BattleScene* battle) {
     clearInput();
     m_battle = battle;
+    m_sounds->play(Sound::Encounter);
+    connect(m_battle, &BattleScene::playSound, m_sounds, &SoundPlayer::play);
     connect(m_battle, &BattleScene::finished, this, &Game::endBattle);
     setScene(m_battle);
 }
@@ -223,6 +254,7 @@ void Game::endBattle() {
         const Bag& reward = trainer->info().reward;
         if (!reward.empty()) {
             m_bag.add(reward);
+            m_sounds->play(Sound::Pickup);
             lines << QString("%1 gave you %2!").arg(trainer->info().name, describeItems(reward));
         }
         say(lines, [this, trainer] {
@@ -241,6 +273,7 @@ void Game::say(const QStringList& lines, std::function<void()> then) {
 }
 
 void Game::advanceDialog() {
+    m_sounds->play(Sound::Confirm);
     m_dialog.removeFirst();
     viewport()->update();
     if (m_dialog.isEmpty() && m_afterDialog)
@@ -254,6 +287,7 @@ bool Game::talkToFacing() {
     for (Npc* npc : m_npcs) {
         if (npc->tile() == target) {
             npc->face(opposite(m_player->facing()));
+            m_sounds->play(Sound::Confirm);
             talkTo(npc);
             return true;
         }
@@ -303,7 +337,7 @@ void Game::drawForeground(QPainter* painter, const QRectF& rect) {
         painter->setBrush(QColor(250, 248, 232));
         painter->drawRoundedRect(QRectF(3, 4, 106, 18), 3, 3);
         painter->setFont(pixelFont(11));
-        painter->drawText(QRectF(3, 4, 106, 18), Qt::AlignCenter, m_mapInfo->name);
+        painter->drawText(QRectF(3, 4, 106, 18), Qt::AlignCenter, m_banner);
     }
     if (!m_dialog.isEmpty())
         drawMessageBox(painter, m_dialog.first());
@@ -345,7 +379,7 @@ void Game::enterMap(const Place& place, Direction facing) {
                                                                           : m_mapInfo->entry);
     m_player->face(facing);
     m_scene->addItem(m_player);
-    m_bannerTime = kBannerSeconds;
+    showBanner(m_mapInfo->name);
     updateCamera();
 }
 
@@ -366,6 +400,7 @@ bool Game::takePickup(QPoint tile) {
         if (info.tile != tile)
             continue;
         m_bag.add(info.items);
+        m_sounds->play(Sound::Pickup);
         m_collected.append(info.id);
         delete m_pickups.takeAt(i); // also removes it from the scene
         say({QString("You found %1!").arg(describeItems(info.items))});
@@ -378,11 +413,14 @@ bool Game::takePickup(QPoint tile) {
 void Game::openParty() {
     clearInput();
     m_partyScene = new PartyScene(m_party, m_bag, this);
+    m_sounds->play(Sound::Confirm);
+    connect(m_partyScene, &PartyScene::playSound, m_sounds, &SoundPlayer::play);
     connect(m_partyScene, &PartyScene::finished, this, &Game::closeParty);
     setScene(m_partyScene);
 }
 
 void Game::closeParty() {
+    m_sounds->play(Sound::Back);
     clearInput();
     setScene(m_scene);
     m_partyScene->deleteLater(); // it is still emitting finished()
@@ -415,6 +453,7 @@ void Game::loadGame() {
     m_bag = save->bag;
     m_collected = save->collected;
     m_respawn = save->respawn;
+    m_sounds->setMuted(save->muted);
 
     // The game was closed as the last creature fainted: finish that loss.
     const bool anyHealthy = std::any_of(m_party.begin(), m_party.end(),
@@ -428,7 +467,7 @@ void Game::saveGame() {
     if (m_savePath.isEmpty())
         return;
     if (!writeSave(m_savePath, {m_party, {m_mapInfo->id, m_player->tile()}, m_beatenTrainers,
-                                m_bag, m_collected, m_respawn}))
+                                m_bag, m_collected, m_respawn, m_sounds->muted()}))
         setWindowTitle("Creature RPG - could not save!");
 }
 

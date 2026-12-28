@@ -14,6 +14,7 @@ public:
     void handleKey(int key);
 
 signals:
+    void playSound(Sound sound);
     void finished();
 
 protected:

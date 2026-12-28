@@ -21,6 +21,7 @@ class Npc;
 class Pickup;
 class TileMap;
 class Player;
+class SoundPlayer;
 struct MapInfo;
 
 // Owns the overworld scene, the party, the game loop and input. Switches to
@@ -47,6 +48,8 @@ private:
     void onEnteredTile();
     void updateCamera();
     void clearInput();
+    void showBanner(const QString& text);
+    void toggleSound();
     void startWildBattle();
     void startTrainerBattle(Npc* npc);
     void showBattle(BattleScene* battle);
@@ -72,7 +75,7 @@ private:
     Player* m_player = nullptr;
     QVector<Npc*> m_npcs;
     QVector<Pickup*> m_pickups; // still on the map
-    double m_bannerTime = 0;    // seconds left to show the map name
+    double m_bannerTime = 0;    // seconds left to show m_banner
 
     BattleScene* m_battle = nullptr; // set only during a battle
     PartyScene* m_partyScene = nullptr; // set only while it is open
@@ -80,6 +83,10 @@ private:
     Npc* m_opponent = nullptr; // set only during a trainer battle
     QStringList m_dialog;      // lines still to read; the first is showing
     std::function<void()> m_afterDialog;
+
+    SoundPlayer* m_sounds;
+    double m_bumpWait = 0; // seconds until the bump sound may play again
+    QString m_banner;      // map name or a short notice
 
     std::mt19937 m_rng;
     Party m_party;

@@ -4,7 +4,7 @@ A Pokémon-style overworld starter in C++17 and Qt 6: a 60 FPS game loop, a tile
 
 ## Build and run
 
-Requires Qt 6 (Widgets) and CMake 3.16+.
+Requires Qt 6 (Widgets and Multimedia) and CMake 3.16+.
 
 ```bash
 cmake -S . -B build
@@ -32,6 +32,8 @@ In battle: arrow keys or WASD to choose, Enter/Space/Z to confirm, Esc/Backspace
 
 In the overworld: Enter, Space or Z talks to the person you are facing. P (or Enter, when nobody is there) opens the party screen. There, Enter picks a creature and Enter again swaps it with another; H uses a potion on the selected creature; Esc goes back.
 
+M turns sound on or off anywhere.
+
 ## Playing
 
 - Each step in tall grass has a 10% chance of a wild battle. Grass further from the start has tougher creatures.
@@ -55,6 +57,8 @@ In the overworld: Enter, Space or Z talks to the person you are facing. P (or En
 | `src/Player.*` | Grid position, smooth step animation, drawing the player |
 | `src/World.*` | The maps, their wild creatures, and the exits between them |
 | `src/Npc.*` | Characters and trainers: where they stand, what they say, their creatures |
+| `src/Sound.*` | Sound effects, generated in code (plain C++) |
+| `src/SoundPlayer.*` | Plays the sound effects |
 | `src/Bag.h` | Items the player carries |
 | `src/Pickup.*` | Items lying on the map |
 | `src/Person.*` | Directions and drawing people |
@@ -64,10 +68,10 @@ In the overworld: Enter, Space or Z talks to the person you are facing. P (or En
 | `src/PartyScene.*` | Party screen: details and reordering |
 | `src/CreatureArt.*` | Drawing helpers shared by the battle and party screens |
 | `src/SaveGame.*` | Reading and writing the save file (JSON) |
-| `tests/` | Tests for the battle rules, save files, and maps |
+| `tests/` | Tests for the battle rules, save files, maps, and sounds |
 
 ## Next steps
 
 1. Replace the placeholder drawing with sprite sheets (`QPixmap` and source rects).
 2. Load maps exported from the Tiled editor as JSON instead of the hand-written ones in `World.cpp`.
-3. Add sound effects and music.
+3. Add background music.

@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia)
 
 add_executable(CreatureRPG
     src/main.cpp
@@ -21,6 +21,10 @@ add_executable(CreatureRPG
     src/Npc.cpp
     src/World.h
     src/World.cpp
+    src/Sound.h
+    src/Sound.cpp
+    src/SoundPlayer.h
+    src/SoundPlayer.cpp
     src/Bag.h
     src/Pickup.h
     src/Pickup.cpp
@@ -38,7 +42,7 @@ add_executable(CreatureRPG
     src/SaveGame.cpp
 )
 
-target_link_libraries(CreatureRPG PRIVATE Qt6::Widgets)
+target_link_libraries(CreatureRPG PRIVATE Qt6::Widgets Qt6::Multimedia)
 
 set_target_properties(CreatureRPG PROPERTIES
     WIN32_EXECUTABLE ON
@@ -72,3 +76,9 @@ add_executable(WorldTests tests/world_tests.cpp src/World.cpp src/TileMap.cpp sr
 target_include_directories(WorldTests PRIVATE src)
 target_link_libraries(WorldTests PRIVATE Qt6::Widgets)
 add_test(NAME WorldTests COMMAND WorldTests)
+
+# Sound effect tests (plain C++, no Qt; plays nothing).
+add_executable(SoundTests tests/sound_tests.cpp src/Sound.cpp)
+target_include_directories(SoundTests PRIVATE src)
+target_link_options(SoundTests PRIVATE $<$<BOOL:${MINGW}>:-static>)
+add_test(NAME SoundTests COMMAND SoundTests)

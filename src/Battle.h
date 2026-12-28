@@ -2,6 +2,7 @@
 
 #include "Bag.h"
 #include "Creature.h"
+#include "Sound.h"
 
 #include <random>
 #include <string>
@@ -18,10 +19,11 @@ struct BattleEvent {
     int foeIndex;
     Creature foe;
     bool foeCaught;
+    Sound sound; // played when the text appears
 };
 
-// The rules of a battle, against a wild creature or a trainer. Plain C++ (no Qt): choose an action, then show
-// the events it returns. The party must have a healthy creature, and the
+// The rules of a battle, against a wild creature or a trainer. Plain C++ (no
+// Qt): choose an action, then show the events it returns. The party must have a healthy creature, and the
 // party and bag must outlive the battle.
 class Battle {
 public:
@@ -48,10 +50,10 @@ public:
 private:
     bool isTrainer() const { return !m_trainer.empty(); }
     std::string foeName() const;
-    BattleEvent event(const std::string& text) const;
+    BattleEvent event(const std::string& text, Sound sound) const;
     bool chance(int percent);
     int nextHealthy() const; // -1 if there is no other healthy creature
-    void say(const std::string& text);
+    void say(const std::string& text, Sound sound = Sound::None);
     void attack(const Creature& attacker, Creature& defender, const Move& move,
                 const std::string& attackerName);
     void foeTurn();

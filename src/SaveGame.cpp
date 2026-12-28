@@ -27,6 +27,7 @@ bool writeSave(const QString& path, const SaveData& data) {
                            {"respawnX", data.respawn.tile.x()},
                            {"respawnY", data.respawn.tile.y()},
                            {"party", party},
+                           {"muted", data.muted},
                            {"beatenTrainers", QJsonArray::fromStringList(data.beatenTrainers)},
                            {"orbs", data.bag.orbs},
                            {"potions", data.bag.potions},
@@ -58,6 +59,7 @@ std::optional<SaveData> readSave(const QString& path) {
     // Older saves have no items: they get what a new game starts with.
     data.bag.orbs = qBound(0, root["orbs"].toInt(data.bag.orbs), 999);
     data.bag.potions = qBound(0, root["potions"].toInt(data.bag.potions), 999);
+    data.muted = root["muted"].toBool();
     for (const QJsonValue& id : root["collected"].toArray())
         data.collected.append(id.toString());
     for (const QJsonValue& id : root["beatenTrainers"].toArray()) // missing in older saves

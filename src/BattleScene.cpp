@@ -12,7 +12,7 @@ BattleScene::BattleScene(Party& party, Bag& bag, const Party& foes, const QStrin
                          std::mt19937& rng, QObject* parent)
     : QGraphicsScene(0, 0, Width, Height, parent),
       m_battle(party, bag, foes, trainer.toStdString(), rng),
-      m_current{"", 0, m_battle.player(), 0, m_battle.foe(), false},
+      m_current{"", 0, m_battle.player(), 0, m_battle.foe(), false, Sound::None},
       m_shownPlayerHp(m_battle.player().hp()),
       m_shownFoeHp(m_battle.foe().hp()) {
     play(m_battle.start());
@@ -38,8 +38,10 @@ void BattleScene::advance() {
         if (m_current.foeIndex != previousFoe)
             m_shownFoeHp = m_current.foe.hp();
         m_mode = Mode::Message;
+        emit playSound(m_current.sound == Sound::None ? Sound::Confirm : m_current.sound);
     } else if (m_battle.outcome() == Battle::Outcome::Ongoing) {
         m_mode = Mode::Menu;
+        emit playSound(Sound::Confirm);
     } else {
         emit finished();
     }
@@ -62,8 +64,8 @@ void BattleScene::confirm() {
         play(m_cursor == 0 ? m_battle.tryCatch() : m_battle.usePotion());
     } else {
         switch (m_cursor) {
-        case 0: m_mode = Mode::Moves; break;
-        case 1: m_mode = Mode::Items; m_cursor = 0; break;
+        case 0: m_mode = Mode::Moves; emit playSound(Sound::Confirm); break;
+        case 1: m_mode = Mode::Items; m_cursor = 0; emit playSound(Sound::Confirm); break;
         case 2: play(m_battle.swap()); break;
         case 3: play(m_battle.run()); break;
         }
@@ -80,6 +82,7 @@ void BattleScene::handleKey(int key) {
         if (m_mode == Mode::Moves || m_mode == Mode::Items) {
             m_mode = Mode::Menu;
             m_cursor = 0;
+            emit playSound(Sound::Back);
         }
         return;
     // Options are laid out in a 2x2 grid.
@@ -89,8 +92,10 @@ void BattleScene::handleKey(int key) {
     case Qt::Key_Down:  case Qt::Key_S: target = m_cursor | 2; break;
     default: return;
     }
-    if (m_mode != Mode::Message && target < optionCount())
+    if (m_mode != Mode::Message && target != m_cursor && target < optionCount()) {
         m_cursor = target;
+        emit playSound(Sound::Cursor);
+    }
 }
 
 void BattleScene::tick(double dt) {

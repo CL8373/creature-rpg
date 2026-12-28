@@ -22,6 +22,7 @@ public:
     Battle::Outcome outcome() const { return m_battle.outcome(); }
 
 signals:
+    void playSound(Sound sound);
     void finished(); // the battle is over and all text has been read
 
 protected:

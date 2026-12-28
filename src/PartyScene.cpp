@@ -14,6 +14,7 @@ PartyScene::PartyScene(Party& party, Bag& bag, QObject* parent)
     : QGraphicsScene(0, 0, W, H, parent), m_party(party), m_bag(bag) {}
 
 void PartyScene::confirm() {
+    emit playSound(Sound::Confirm);
     if (m_picked < 0) {
         m_picked = m_cursor;
         return;
@@ -25,13 +26,17 @@ void PartyScene::confirm() {
 void PartyScene::usePotion() {
     Creature& c = m_party[std::size_t(m_cursor)];
     // Potions don't revive: fainted creatures need the heal pad.
-    if (m_picked >= 0 || m_bag.potions <= 0 || c.fainted() || c.hp() == c.maxHp())
+    if (m_picked >= 0 || m_bag.potions <= 0 || c.fainted() || c.hp() == c.maxHp()) {
+        emit playSound(Sound::Refuse);
         return;
+    }
     --m_bag.potions;
     c.heal(Bag::PotionHeal);
+    emit playSound(Sound::Heal);
 }
 
 void PartyScene::handleKey(int key) {
+    const int oldCursor = m_cursor;
     switch (key) {
     case Qt::Key_Up: case Qt::Key_W:
         m_cursor = qMax(0, m_cursor - 1);
@@ -48,6 +53,7 @@ void PartyScene::handleKey(int key) {
             return;
         }
         m_picked = -1;
+        emit playSound(Sound::Back);
         break;
     case Qt::Key_H:
         usePotion();
@@ -58,6 +64,8 @@ void PartyScene::handleKey(int key) {
     default:
         return;
     }
+    if (m_cursor != oldCursor)
+        emit playSound(Sound::Cursor);
     update();
 }
 
