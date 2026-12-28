@@ -36,6 +36,13 @@ add_executable(CreatureRPG
     src/BattleScene.cpp
     src/CreatureArt.h
     src/CreatureArt.cpp
+    src/MenuScene.h
+    src/LogScene.h
+    src/LogScene.cpp
+    src/StorageScene.h
+    src/StorageScene.cpp
+    src/EndingScene.h
+    src/EndingScene.cpp
     src/PartyScene.h
     src/PartyScene.cpp
     src/TitleScene.h

@@ -54,11 +54,6 @@ std::vector<BattleEvent> Battle::tryCatch() {
         say("You can't catch a trainer's creature!", Sound::Refuse);
         return takeEvents();
     }
-    if (m_party.size() >= MaxPartySize) {
-        say("Your party is full!", Sound::Refuse);
-        return takeEvents();
-    }
-
     if (m_bag.orbs <= 0) {
         say("You're out of capture orbs!", Sound::Refuse);
         return takeEvents();
@@ -71,8 +66,14 @@ std::vector<BattleEvent> Battle::tryCatch() {
     if (chance(percent)) {
         m_caught = true;
         m_outcome = Outcome::Caught;
-        say("Gotcha! " + foe().name() + " joined your party!", Sound::Caught);
-        m_party.push_back(m_foes[m_foe]);
+        if (m_party.size() < MaxPartySize) {
+            say("Gotcha! " + foe().name() + " joined your party!", Sound::Caught);
+            m_party.push_back(m_foes[m_foe]);
+        } else {
+            say("Gotcha! You caught " + foe().name() + "!", Sound::Caught);
+            say("Your party is full. To visit it in storage, press B on a heal pad.");
+            m_forStorage = foe();
+        }
     } else {
         say(foe().name() + " broke free!", Sound::BreakFree);
         foeTurn();
@@ -128,6 +129,13 @@ std::vector<BattleEvent> Battle::run() {
         foeTurn();
     }
     return takeEvents();
+}
+
+std::vector<std::string> Battle::foesSeen() const {
+    std::vector<std::string> names;
+    for (int i = 0; i <= m_foe; ++i)
+        names.push_back(m_foes[i].name());
+    return names;
 }
 
 std::string Battle::foeName() const {

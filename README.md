@@ -32,18 +32,20 @@ In battle: arrow keys or WASD to choose, Enter/Space/Z to confirm, Esc/Backspace
 
 In the overworld: Enter, Space or Z talks to the person you are facing. P (or Enter, when nobody is there) opens the party screen. There, Enter picks a creature and Enter again swaps it with another; H uses a potion on the selected creature; Esc goes back.
 
+L opens the creature log, which tracks what you have seen and caught. B on a heal pad opens storage, to move creatures in and out of your party.
+
 M turns sound on or off anywhere.
 
 ## Playing
 
 - Choose Cinderpup, Puddlet or Thornling as your partner when you start a new game.
 - Each step in tall grass has a 10% chance of a wild battle. Grass further from the start has tougher creatures.
-- **Fight** to earn XP, open your **Bag** to throw a capture orb (up to 6 in your party; easier at low HP) or use a potion (heals 20 HP), **Swap** to send out the next healthy creature, or **Run**.
+- **Fight** to earn XP, open your **Bag** to throw a capture orb (easier at low HP; extra catches go to storage once your party has 6) or use a potion (heals 20 HP), **Swap** to send out the next healthy creature, or **Run**.
 - Creatures learn new moves as they level up, keeping the newest four. Many evolve: meadow creatures at level 12 or 14, woods creatures at 20 or 22, and Pebblit at 24.
 - Fire beats grass, grass beats water, water beats fire. Rock beats fire, but loses to water and grass, and shrugs off normal moves.
 - You start with 5 capture orbs and 3 potions. Find more in pouches on the map, by beating trainers, and sometimes from wild creatures you defeat.
 - Trainers challenge you when you walk into their line of sight. You can't catch their creatures or run away, but they give 50% more XP. Each one can be beaten once.
-- Beat Captain Sol at the end of the meadow path to reach the Whispering Woods, and Elder Vesna at the end of the woods to reach Cragtop Mountain.
+- Beat Captain Sol at the end of the meadow path to reach the Whispering Woods, and Elder Vesna at the end of the woods to reach Cragtop Mountain. Beat Champion Aurel there to finish the game; talk to Aurel to see the ending again.
 - Step on the pad with the red cross to heal. If your whole party faints, you return to the last pad you used, healed.
 - The first healthy creature in your party is sent into battle first.
 - The game saves by itself after battles, after healing, when you leave the party screen and when you close the window. The save is `%APPDATA%\CreatureRPG\save.json` on Windows; choose New Game on the title screen to start over. The replaced game is kept next to it as `save.json.previous`.
@@ -67,6 +69,10 @@ M turns sound on or off anywhere.
 | `src/Battle.*` | Battle rules (plain C++) |
 | `src/BattleScene.*` | Battle screen and menus |
 | `src/TitleScene.*` | Title screen and starter choice |
+| `src/MenuScene.h` | Shared base of the screens below |
+| `src/LogScene.*` | Creature log |
+| `src/StorageScene.*` | Moving creatures between party and storage |
+| `src/EndingScene.*` | The ending |
 | `src/PartyScene.*` | Party screen: details and reordering |
 | `src/CreatureArt.*` | Drawing helpers shared by the battle and party screens |
 | `src/SaveGame.*` | Reading and writing the save file (JSON) |

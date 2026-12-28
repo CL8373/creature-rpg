@@ -189,7 +189,7 @@ void drawHpBar(QPainter* p, const QRectF& r, double fraction) {
     drawBar(p, r, fraction, color);
 }
 
-void drawMessageBox(QPainter* p, const QString& text) {
+void drawMessageBox(QPainter* p, const QString& text, bool arrow) {
     p->setPen(QPen(QColor(200, 168, 88), 2));
     p->setBrush(QColor(40, 56, 80));
     p->drawRoundedRect(QRectF(2, 115, 236, 43), 3, 3);
@@ -198,7 +198,23 @@ void drawMessageBox(QPainter* p, const QString& text) {
         return;
     p->setPen(Qt::white);
     p->drawText(QRectF(10, 119, 212, 38), Qt::TextWordWrap, text);
+    if (!arrow)
+        return;
     p->setPen(Qt::NoPen);
     p->setBrush(Qt::white);
     p->drawPolygon(QPolygonF({{224, 147}, {231, 147}, {227.5, 152}}));
+}
+
+void drawCreatureRow(QPainter* p, const QRectF& row, const Creature* c, bool selected, bool picked) {
+    p->setPen(selected ? QPen(QColor(248, 208, 88), 2) : QPen(Qt::NoPen));
+    p->setBrush(!c ? QColor(56, 74, 102) : picked ? QColor(168, 208, 248) : QColor(250, 248, 232));
+    p->drawRoundedRect(row, 3, 3);
+    if (!c)
+        return;
+    p->setPen(c->fainted() ? QColor(200, 56, 48) : QColor(56, 64, 72));
+    p->setFont(pixelFont(9));
+    const QRectF text = row.adjusted(6, 2, -6, 0);
+    p->drawText(text, Qt::AlignLeft | Qt::AlignTop, QString::fromStdString(c->name()));
+    p->drawText(text, Qt::AlignRight | Qt::AlignTop, QString("Lv%1").arg(c->level()));
+    drawHpBar(p, QRectF(text.x(), row.y() + 14, text.width(), 3), double(c->hp()) / c->maxHp());
 }

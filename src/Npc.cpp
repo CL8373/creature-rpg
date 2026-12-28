@@ -9,7 +9,7 @@ const std::vector<NpcInfo>& allNpcs() {
         {"wren", "Wren", "meadow", QPoint(10, 7), Direction::Up,
          QColor(150, 110, 170), QColor(210, 210, 215),
          {"Wren: Trainers down the path will challenge you if they spot you.",
-          "Wren: Catch a friend or two in the west grass first, and heal on the pad!"},
+          "Wren: Catch a friend in the west grass first, and heal on the pad!"},
          {}, {}, {}},
         {"mika", "Mika", "meadow", QPoint(16, 9), Direction::Right,
          QColor(230, 150, 50), QColor(60, 130, 90),
@@ -37,7 +37,7 @@ const std::vector<NpcInfo>& allNpcs() {
 
         {"fern", "Fern", "woods", QPoint(13, 3), Direction::Right,
          QColor(90, 110, 190), QColor(200, 120, 60),
-         {"Fern: Welcome to the Whispering Woods! There's a heal pad just over there.",
+         {"Fern: Welcome to the Whispering Woods! There's a heal pad nearby.",
           "Fern: If your team faints, you'll wake up at the last pad you used."},
          {}, {}, {}},
         {"tess", "Ranger Tess", "woods", QPoint(7, 9), Direction::Left,
@@ -92,12 +92,14 @@ const std::vector<NpcInfo>& allNpcs() {
          {5, 5}},
         {"aurel", "Champion Aurel", "mountain", QPoint(14, 20), Direction::Left,
          QColor(245, 240, 220), QColor(220, 60, 70),
-         {"Champion Aurel: So you beat them all. I've waited a long time for this.",
+         {"Champion Aurel: So you made it. I've waited a long time for this.",
           "Champion Aurel: Give me everything you've got!"},
          {{"Lunamoth", 22}, {"Tidalisk", 23}, {"Volcanox", 23}, {"Elderback", 23}, {"Bouldergon", 24}},
          {"Champion Aurel: Incredible... The title is yours, Champion!"},
          {"Champion Aurel: Look at that view, Champion. You earned it."},
-         {15, 10}},
+         {15, 10},
+         {},
+         true},
     };
     return npcs;
 }

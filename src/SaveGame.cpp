@@ -12,13 +12,36 @@ namespace {
 constexpr int kSaveVersion = 1;
 }
 
-bool writeSave(const QString& path, const SaveData& data) {
-    QJsonArray party;
-    for (const Creature& c : data.party) {
-        party.append(QJsonObject{{"species", QString::fromStdString(c.name())},
+static QJsonArray toJson(const Party& creatures) {
+    QJsonArray array;
+    for (const Creature& c : creatures) {
+        array.append(QJsonObject{{"species", QString::fromStdString(c.name())},
                                  {"xp", c.xp()},
                                  {"hp", c.hp()}});
     }
+    return array;
+}
+
+// Returns false if any creature is invalid.
+static bool fromJson(const QJsonArray& array, Party& creatures) {
+    for (const QJsonValue& value : array) {
+        const QJsonObject c = value.toObject();
+        const Species* species = findSpecies(c["species"].toString().toStdString());
+        if (!species || !c["xp"].isDouble() || !c["hp"].isDouble())
+            return false;
+        creatures.push_back(Creature::restore(*species, c["xp"].toInt(), c["hp"].toInt()));
+    }
+    return true;
+}
+
+static QStringList toStrings(const QJsonArray& array) {
+    QStringList strings;
+    for (const QJsonValue& value : array)
+        strings.append(value.toString());
+    return strings;
+}
+
+bool writeSave(const QString& path, const SaveData& data) {
     const QJsonObject root{{"version", kSaveVersion},
                            {"map", data.place.map},
                            {"x", data.place.tile.x()},
@@ -26,7 +49,10 @@ bool writeSave(const QString& path, const SaveData& data) {
                            {"respawnMap", data.respawn.map},
                            {"respawnX", data.respawn.tile.x()},
                            {"respawnY", data.respawn.tile.y()},
-                           {"party", party},
+                           {"party", toJson(data.party)},
+                           {"storage", toJson(data.storage)},
+                           {"seen", QJsonArray::fromStringList(data.seen)},
+                           {"caught", QJsonArray::fromStringList(data.caught)},
                            {"muted", data.muted},
                            {"beatenTrainers", QJsonArray::fromStringList(data.beatenTrainers)},
                            {"orbs", data.bag.orbs},
@@ -60,17 +86,14 @@ std::optional<SaveData> readSave(const QString& path) {
     data.bag.orbs = qBound(0, root["orbs"].toInt(data.bag.orbs), 999);
     data.bag.potions = qBound(0, root["potions"].toInt(data.bag.potions), 999);
     data.muted = root["muted"].toBool();
-    for (const QJsonValue& id : root["collected"].toArray())
-        data.collected.append(id.toString());
-    for (const QJsonValue& id : root["beatenTrainers"].toArray()) // missing in older saves
-        data.beatenTrainers.append(id.toString());
-    for (const QJsonValue& value : root["party"].toArray()) {
-        const QJsonObject c = value.toObject();
-        const Species* species = findSpecies(c["species"].toString().toStdString());
-        if (!species || !c["xp"].isDouble() || !c["hp"].isDouble())
-            return std::nullopt;
-        data.party.push_back(Creature::restore(*species, c["xp"].toInt(), c["hp"].toInt()));
-    }
+    // Lists that are missing in older saves come out empty.
+    data.collected = toStrings(root["collected"].toArray());
+    data.beatenTrainers = toStrings(root["beatenTrainers"].toArray());
+    data.seen = toStrings(root["seen"].toArray());
+    data.caught = toStrings(root["caught"].toArray());
+    if (!fromJson(root["party"].toArray(), data.party)
+        || !fromJson(root["storage"].toArray(), data.storage))
+        return std::nullopt;
     if (data.party.empty() || data.party.size() > Battle::MaxPartySize)
         return std::nullopt;
     return data;

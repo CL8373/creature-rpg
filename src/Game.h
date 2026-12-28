@@ -15,7 +15,7 @@
 #include <random>
 
 class BattleScene;
-class PartyScene;
+class MenuScene;
 class QGraphicsScene;
 class Npc;
 class Pickup;
@@ -26,8 +26,8 @@ class TitleScene;
 struct MapInfo;
 
 // Owns the overworld scene, the party, the game loop and input. Switches to
-// a BattleScene for battles, a PartyScene for the party menu and a TitleScene
-// at the start.
+// a BattleScene for battles, MenuScenes for the party, log, storage and
+// ending, and a TitleScene at the start.
 // Loads the save file on start; saves after battles, healing, changing maps,
 // visiting the party screen, and on close.
 class Game : public QGraphicsView {
@@ -61,7 +61,10 @@ private:
     void stepAside(Npc* npc, QPoint playerTile); // if this one does that
     bool takePickup(QPoint tile);
     void openParty();
-    void closeParty();
+    void openMenu(MenuScene* menu);
+    void closeMenu();
+    void showEnding();
+    void recordCreatures(); // updates the log, and storage after a catch
     void say(const QStringList& lines, std::function<void()> then = {});
     void advanceDialog();
     bool talkToFacing(); // false if nobody is there
@@ -83,7 +86,7 @@ private:
     double m_bannerTime = 0;    // seconds left to show m_banner
 
     BattleScene* m_battle = nullptr; // set only during a battle
-    PartyScene* m_partyScene = nullptr; // set only while it is open
+    MenuScene* m_menu = nullptr; // set only while one is open
     TitleScene* m_title = nullptr; // set until a game is chosen; nothing is saved before that
     bool m_hasSave = false;
 
@@ -98,6 +101,8 @@ private:
     std::mt19937 m_rng;
     Party m_party;
     Bag m_bag;
+    Party m_storage;
+    QStringList m_seen, m_caught; // species names, for the log
     QStringList m_beatenTrainers;
     QStringList m_collected; // pickups already taken
     Place m_respawn;         // where you wake up after losing

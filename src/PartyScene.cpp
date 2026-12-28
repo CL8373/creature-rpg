@@ -1,17 +1,11 @@
 #include "PartyScene.h"
-#include "BattleScene.h"
 #include "CreatureArt.h"
 
 #include <QPainter>
 #include <utility>
 
-namespace {
-constexpr int W = BattleScene::Width;
-constexpr int H = BattleScene::Height;
-} // namespace
-
 PartyScene::PartyScene(Party& party, Bag& bag, QObject* parent)
-    : QGraphicsScene(0, 0, W, H, parent), m_party(party), m_bag(bag) {}
+    : MenuScene(parent), m_party(party), m_bag(bag) {}
 
 void PartyScene::confirm() {
     emit playSound(Sound::Confirm);
@@ -72,27 +66,12 @@ void PartyScene::handleKey(int key) {
 void PartyScene::drawForeground(QPainter* p, const QRectF&) {
     const QColor ink(56, 64, 72);
     p->setRenderHint(QPainter::Antialiasing);
-    p->fillRect(QRectF(0, 0, W, H), QColor(40, 56, 80));
+    p->fillRect(QRectF(0, 0, Width, Height), QColor(40, 56, 80));
 
     // Party list
     for (int i = 0; i < int(Battle::MaxPartySize); ++i) {
-        const QRectF row(6, 6 + i * 22, 122, 20);
-        const bool filled = i < int(m_party.size());
-        p->setPen(i == m_cursor ? QPen(QColor(248, 208, 88), 2) : QPen(Qt::NoPen));
-        p->setBrush(!filled          ? QColor(56, 74, 102)
-                    : i == m_picked ? QColor(168, 208, 248)
-                                    : QColor(250, 248, 232));
-        p->drawRoundedRect(row, 3, 3);
-        if (!filled)
-            continue;
-
-        const Creature& c = m_party[std::size_t(i)];
-        p->setPen(c.fainted() ? QColor(200, 56, 48) : ink);
-        p->setFont(pixelFont(9));
-        const QRectF text = row.adjusted(6, 2, -6, 0);
-        p->drawText(text, Qt::AlignLeft | Qt::AlignTop, QString::fromStdString(c.name()));
-        p->drawText(text, Qt::AlignRight | Qt::AlignTop, QString("Lv%1").arg(c.level()));
-        drawHpBar(p, QRectF(text.x(), row.y() + 14, text.width(), 3), double(c.hp()) / c.maxHp());
+        const Creature* c = i < int(m_party.size()) ? &m_party[std::size_t(i)] : nullptr;
+        drawCreatureRow(p, QRectF(6, 6 + i * 22, 122, 20), c, i == m_cursor, i == m_picked);
     }
 
     // Details of the selected creature
@@ -123,7 +102,7 @@ void PartyScene::drawForeground(QPainter* p, const QRectF&) {
 
     p->setPen(Qt::white);
     p->setFont(pixelFont(9));
-    p->drawText(QRectF(6, 142, W - 12, 14), Qt::AlignLeft | Qt::AlignVCenter,
+    p->drawText(QRectF(6, 142, Width - 12, 14), Qt::AlignLeft | Qt::AlignVCenter,
                 m_picked < 0 ? QString("Enter: move  H: potion (%1)  Esc: back").arg(m_bag.potions)
                              : "Swap with who?   Esc: cancel");
 }

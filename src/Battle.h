@@ -4,8 +4,10 @@
 #include "Creature.h"
 #include "Sound.h"
 
+#include <optional>
 #include <random>
 #include <string>
+#include <utility>
 #include <vector>
 
 using Party = std::vector<Creature>;
@@ -43,6 +45,9 @@ public:
     std::vector<BattleEvent> run();
 
     Outcome outcome() const { return m_outcome; }
+    // A creature caught while the party was full. Returned once, then cleared.
+    std::optional<Creature> takeForStorage() { return std::exchange(m_forStorage, std::nullopt); }
+    std::vector<std::string> foesSeen() const; // species names
     const Creature& player() const { return m_party[m_active]; }
     const Bag& bag() const { return m_bag; }
     const Creature& foe() const { return m_foes[m_foe]; }
@@ -70,6 +75,7 @@ private:
     int m_active = 0;
     int m_foe = 0;
     bool m_caught = false;
+    std::optional<Creature> m_forStorage;
     Outcome m_outcome = Outcome::Ongoing;
     std::vector<BattleEvent> m_events;
 };

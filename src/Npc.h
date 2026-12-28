@@ -27,6 +27,7 @@ struct NpcInfo {
     QStringList afterwards;      // said when talked to after losing
     Bag reward = {0, 0};         // given once, for winning
     std::vector<QPoint> stepAside = {}; // if set, moves to one of these once beaten
+    bool champion = false;       // beating this one shows the ending
     int sight = 3;               // how many tiles ahead a trainer notices you
 
     bool isTrainer() const { return !party.empty(); }

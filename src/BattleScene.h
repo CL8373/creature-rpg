@@ -20,6 +20,7 @@ public:
     void setMountain(bool mountain) { m_mountain = mountain; } // background
     void handleKey(int key);
     void tick(double dt);
+    Battle& battle() { return m_battle; }
     Battle::Outcome outcome() const { return m_battle.outcome(); }
 
 signals:

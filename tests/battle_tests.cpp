@@ -102,8 +102,11 @@ int main() {
 
         Party full(Battle::MaxPartySize, Creature(cinderpup(), 50));
         Battle b2(full, bag, Creature(fluffowl(), 2), rng);
-        b2.tryCatch();
-        CHECK(b2.outcome() == Outcome::Ongoing && full.size() == Battle::MaxPartySize);
+        while (b2.outcome() == Outcome::Ongoing) b2.tryCatch();
+        CHECK(b2.outcome() == Outcome::Caught && full.size() == Battle::MaxPartySize);
+        const auto stored = b2.takeForStorage();
+        CHECK(stored && stored->name() == "Fluffowl" && !b2.takeForStorage());
+        CHECK(!b.takeForStorage());
     }
     { // A faster creature always escapes.
         Party party{Creature(cinderpup(), 50)};
@@ -117,7 +120,9 @@ int main() {
         CHECK(b.tryCatch().size() == 1 && b.run().size() == 1);
         CHECK(b.outcome() == Outcome::Ongoing && party.size() == 1);
         CHECK(party[0].hp() == party[0].maxHp()); // refusing doesn't cost a turn
+        CHECK(b.foesSeen() == std::vector<std::string>{"Fluffowl"});
         while (b.foe().name() == "Fluffowl") b.fight(0);
+        CHECK(b.foesSeen().size() == 2);
         CHECK(b.outcome() == Outcome::Ongoing && !b.foe().fainted());
         while (b.outcome() == Outcome::Ongoing) b.fight(0);
         CHECK(b.outcome() == Outcome::Won && b.foe().name() == "Cinderpup");
@@ -125,9 +130,6 @@ int main() {
     { // Orbs are used up, and refused actions cost nothing.
         Bag small{1, 0};
         Party party(Battle::MaxPartySize, Creature(cinderpup(), 50));
-        Battle full(party, small, Creature(fluffowl(), 2), rng);
-        full.tryCatch();
-        CHECK(small.orbs == 1);
         Battle trainer(party, small, Party{Creature(fluffowl(), 2)}, "Mika", rng);
         trainer.tryCatch();
         CHECK(small.orbs == 1);

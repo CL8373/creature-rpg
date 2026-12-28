@@ -121,7 +121,7 @@ int main() {
         check(n.makeParty().size() == n.party.size(), n.id + ": unknown creature");
         for (const QStringList& lines : {n.greeting, n.defeated, n.afterwards}) {
             for (const QString& line : lines)
-                check(line.size() <= 90, n.id + ": line too long for the box: " + line);
+                check(line.size() <= 69, n.id + ": line too long for the box: " + line);
         }
     }
 
@@ -133,6 +133,23 @@ int main() {
                 check(n.tile + directionOffset(n.facing) * i != item.tile,
                       item.id + ": watched by " + n.id);
         }
+    }
+
+    // Every creature can be found in the wild, or evolves from one that can.
+    QSet<QString> obtainable;
+    for (const MapInfo& map : allMaps()) {
+        for (const EncounterZone& zone : map.zones)
+            obtainable.unite(QSet<QString>(zone.species.begin(), zone.species.end()));
+    }
+    for (std::size_t pass = 0; pass < allSpecies().size(); ++pass) {
+        for (const Species& s : allSpecies()) {
+            if (!s.evolvesInto.empty() && obtainable.contains(QString::fromStdString(s.name)))
+                obtainable.insert(QString::fromStdString(s.evolvesInto));
+        }
+    }
+    for (const Species& s : allSpecies()) {
+        const QString name = QString::fromStdString(s.name);
+        check(obtainable.contains(name), name + ": can't be obtained");
     }
 
     // Captain Sol guards the way to the woods, and Elder Vesna the mountain.

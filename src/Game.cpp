@@ -1,12 +1,15 @@
 #include "Game.h"
 #include "BattleScene.h"
 #include "CreatureArt.h"
+#include "EndingScene.h"
+#include "LogScene.h"
 #include "Npc.h"
 #include "PartyScene.h"
 #include "Pickup.h"
 #include "Player.h"
 #include "SaveGame.h"
 #include "SoundPlayer.h"
+#include "StorageScene.h"
 #include "TileMap.h"
 #include "TitleScene.h"
 #include "World.h"
@@ -71,8 +74,8 @@ void Game::keyPressEvent(QKeyEvent* event) {
         m_battle->handleKey(key);
         return;
     }
-    if (m_partyScene) {
-        m_partyScene->handleKey(key);
+    if (m_menu) {
+        m_menu->handleKey(key);
         return;
     }
     const bool enter = key == Qt::Key_Return || key == Qt::Key_Enter;
@@ -85,9 +88,24 @@ void Game::keyPressEvent(QKeyEvent* event) {
     }
     if (!m_dialog.isEmpty())
         return;
-    if (key == Qt::Key_P) {
+    switch (key) {
+    case Qt::Key_P:
         openParty();
         return;
+    case Qt::Key_L:
+        recordCreatures();
+        openMenu(new LogScene(m_seen, m_caught, this));
+        return;
+    case Qt::Key_B: {
+        const QPoint t = m_player->tile();
+        if (!m_player->isMoving() && m_map->tileAt(t.x(), t.y()) == Tile::HealPad)
+            openMenu(new StorageScene(m_party, m_storage, this));
+        else
+            showBanner("Find a heal pad");
+        return;
+    }
+    default:
+        break;
     }
     m_heldKeys.insert(key);
     m_keyOrder.removeAll(key);
@@ -141,7 +159,11 @@ void Game::tick() {
         m_battle->tick(dt);
         return;
     }
-    if (m_partyScene || !m_dialog.isEmpty())
+    if (m_menu) {
+        m_menu->tick(dt);
+        return;
+    }
+    if (!m_dialog.isEmpty())
         return;
 
     if (m_bannerTime > 0) {
@@ -243,6 +265,7 @@ void Game::showBattle(BattleScene* battle) {
 
 void Game::endBattle() {
     const Battle::Outcome outcome = m_battle->outcome();
+    recordCreatures();
     clearInput();
     setScene(m_scene);
     m_battle->deleteLater(); // it is still emitting finished()
@@ -265,6 +288,8 @@ void Game::endBattle() {
         say(lines, [this, trainer] {
             trainer->face(trainer->info().facing);
             stepAside(trainer, m_player->tile());
+            if (trainer->info().champion)
+                showEnding();
         });
     }
     saveGame();
@@ -309,7 +334,11 @@ void Game::talkTo(Npc* npc) {
         });
     } else {
         say(info.isTrainer() ? info.afterwards : info.greeting,
-            [npc] { npc->face(npc->info().facing); });
+            [this, npc] {
+                npc->face(npc->info().facing);
+                if (npc->info().champion)
+                    showEnding();
+            });
     }
 }
 
@@ -416,22 +445,52 @@ bool Game::takePickup(QPoint tile) {
 }
 
 void Game::openParty() {
-    clearInput();
-    m_partyScene = new PartyScene(m_party, m_bag, this);
-    m_sounds->play(Sound::Confirm);
-    connect(m_partyScene, &PartyScene::playSound, m_sounds, &SoundPlayer::play);
-    connect(m_partyScene, &PartyScene::finished, this, &Game::closeParty);
-    setScene(m_partyScene);
+    openMenu(new PartyScene(m_party, m_bag, this));
 }
 
-void Game::closeParty() {
+void Game::openMenu(MenuScene* menu) {
+    clearInput();
+    m_menu = menu;
+    m_sounds->play(Sound::Confirm);
+    connect(m_menu, &MenuScene::playSound, m_sounds, &SoundPlayer::play);
+    connect(m_menu, &MenuScene::finished, this, &Game::closeMenu);
+    setScene(m_menu);
+}
+
+void Game::closeMenu() {
     m_sounds->play(Sound::Back);
     clearInput();
     setScene(m_scene);
-    m_partyScene->deleteLater(); // it is still emitting finished()
-    m_partyScene = nullptr;
+    m_menu->deleteLater(); // it is still emitting finished()
+    m_menu = nullptr;
     updateCamera();
     saveGame();
+}
+
+void Game::showEnding() {
+    recordCreatures();
+    openMenu(new EndingScene(m_party, int(m_caught.size()), int(m_beatenTrainers.size()), this));
+    m_sounds->play(Sound::Victory);
+}
+
+void Game::recordCreatures() {
+    auto add = [](QStringList& names, const std::string& name) {
+        const QString n = QString::fromStdString(name);
+        if (!names.contains(n))
+            names.append(n);
+    };
+    if (m_battle) {
+        for (const std::string& name : m_battle->battle().foesSeen())
+            add(m_seen, name);
+        if (const auto creature = m_battle->battle().takeForStorage())
+            m_storage.push_back(*creature);
+    }
+    for (const Party* creatures : {&m_party, &m_storage}) {
+        for (const Creature& c : *creatures) {
+            add(m_seen, c.name());
+            add(m_caught, c.name());
+        }
+    }
 }
 
 void Game::openTitle() {
@@ -467,13 +526,17 @@ void Game::startNewGame(const Species& starter) {
     m_bag = Bag{};
     m_beatenTrainers.clear();
     m_collected.clear();
+    m_storage.clear();
+    m_seen.clear();
+    m_caught.clear();
     m_respawn = {};
 
     closeTitle();
     enterMap({}, Direction::Down);
     const QString name = QString::fromStdString(starter.name);
     say({QString("%1 is excited to travel with you!").arg(name),
-         "Search the tall grass for wild creatures, and talk to people for tips."});
+         "Look for wild creatures in tall grass, and ask people for tips.",
+         "Press P to see your party, and L for your creature log."});
     saveGame();
 }
 
@@ -503,6 +566,16 @@ void Game::loadGame() {
     m_collected = save->collected;
     m_respawn = save->respawn;
     m_sounds->setMuted(save->muted);
+    m_storage = save->storage;
+    m_seen = save->seen;
+    m_caught = save->caught;
+    // Saves from before the log: count what beaten trainers used as seen.
+    for (const NpcInfo& npc : allNpcs()) {
+        for (const NpcInfo::Member& m : npc.party) {
+            if (m_beatenTrainers.contains(npc.id) && !m_seen.contains(m.species))
+                m_seen.append(m.species);
+        }
+    }
 
     // The game was closed as the last creature fainted: finish that loss.
     const bool anyHealthy = std::any_of(m_party.begin(), m_party.end(),
@@ -515,14 +588,18 @@ void Game::loadGame() {
 void Game::saveGame() {
     if (m_title || m_savePath.isEmpty())
         return;
+    recordCreatures();
     if (!writeSave(m_savePath, {m_party, {m_mapInfo->id, m_player->tile()}, m_beatenTrainers,
-                                m_bag, m_collected, m_respawn, m_sounds->muted()}))
+                                m_bag, m_collected, m_respawn, m_sounds->muted(),
+                                m_storage, m_seen, m_caught}))
         setWindowTitle("Creature RPG - could not save!");
 }
 
 void Game::healParty() {
-    for (Creature& c : m_party)
-        c.heal();
+    for (Party* creatures : {&m_party, &m_storage}) {
+        for (Creature& c : *creatures)
+            c.heal();
+    }
 }
 
 void Game::updateCamera() {
