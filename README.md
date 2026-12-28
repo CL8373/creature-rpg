@@ -36,6 +36,7 @@ In the overworld: Enter, Space or Z talks to the person you are facing. P (or En
 
 - Each step in tall grass has a 10% chance of a wild battle. Grass further from the start has tougher creatures.
 - **Fight** to earn XP, open your **Bag** to throw a capture orb (up to 6 in your party; easier at low HP) or use a potion (heals 20 HP), **Swap** to send out the next healthy creature, or **Run**.
+- Creatures learn new moves as they level up, keeping the newest four. The meadow creatures evolve at level 12 or 14.
 - Fire beats grass, grass beats water, water beats fire.
 - You start with 5 capture orbs and 3 potions. Find more in pouches on the map, by beating trainers, and sometimes from wild creatures you defeat.
 - Trainers challenge you when you walk into their line of sight. You can't catch their creatures or run away, but they give 50% more XP. Each one can be beaten once.

@@ -19,7 +19,13 @@ int main() {
     CHECK(typeMultiplier(Type::Fire, Type::Water) == 0.5);
     CHECK(typeMultiplier(Type::Normal, Type::Grass) == 1.0);
     for (const Species& s : allSpecies())
-        CHECK(!s.moves.empty() && s.moves.size() <= 4);
+    {
+        CHECK(!Creature(s, 1).moves().empty());
+        CHECK(Creature(s, 100).moves().size() <= Creature::MaxMoves);
+        for (std::size_t i = 1; i < s.learnset.size(); ++i)
+            CHECK(s.learnset[i - 1].level <= s.learnset[i].level);
+        CHECK(s.evolvesInto.empty() || (findSpecies(s.evolvesInto) && s.evolveLevel > 1));
+    }
 
     { // Levelling raises stats and carries damage over.
         Creature c(cinderpup(), 5);
@@ -30,6 +36,36 @@ int main() {
         CHECK(c.level() == 6 && c.maxHp() > oldMax && c.hp() == c.maxHp() - 3);
         c.gainXp(100000000);
         CHECK(c.level() == Creature::MaxLevel && c.xpProgress() == 1.0);
+    }
+    { // Moves are learned by level; the oldest are dropped past four.
+        CHECK(Creature(cinderpup(), 6).moves().size() == 2);
+        CHECK(Creature(cinderpup(), 7).moves().back().name == "Flare Rush");
+        const auto late = Creature(*findSpecies("Pyrehound"), 16).moves();
+        CHECK(late.size() == 4 && late.front().name == "Ember" && late.back().name == "Inferno Fang");
+    }
+    { // Evolving keeps the level, XP and damage taken.
+        Creature c(cinderpup(), 13);
+        CHECK(!c.tryEvolve());
+        c.gainXp(14 * 14 * 14 - c.xp());
+        c.takeDamage(5);
+        CHECK(c.tryEvolve() && c.name() == "Pyrehound" && c.level() == 14);
+        CHECK(c.hp() == c.maxHp() - 5 && !c.tryEvolve());
+    }
+    { // Winning a battle can level up, evolve and teach moves, with text for each.
+        Party party{Creature::restore(cinderpup(), 14 * 14 * 14 - 1, 999)};
+        Battle b(party, bag, Creature(fluffowl(), 2), rng);
+        std::string text;
+        while (b.outcome() == Outcome::Ongoing)
+            for (const BattleEvent& e : b.fight(0)) text += e.text + "\n";
+        CHECK(party[0].name() == "Pyrehound");
+        CHECK(text.find("Cinderpup evolved into Pyrehound!") != std::string::npos);
+
+        Party young{Creature::restore(cinderpup(), 7 * 7 * 7 - 1, 999)};
+        Battle b2(young, bag, Creature(fluffowl(), 1), rng);
+        text.clear();
+        while (b2.outcome() == Outcome::Ongoing)
+            for (const BattleEvent& e : b2.fight(0)) text += e.text + "\n";
+        CHECK(text.find("Cinderpup learned Flare Rush!") != std::string::npos);
     }
     { // A strong creature wins and gains XP; actions after the end do nothing.
         Party party{Creature(cinderpup(), 30)};

@@ -69,7 +69,10 @@ static void drawWoodsFeatures(QPainter* p, Type type) {
 
 void drawCreature(QPainter* p, const Species& species, QPointF topLeft, bool fromBehind) {
     const bool woods = species.look == 1;
-    const QColor body = woods ? woodsColor(species.type) : typeColor(species.type);
+    const bool evolved = species.look == 2; // the features of both other looks
+    const QColor body = woods   ? woodsColor(species.type)
+                      : evolved ? typeColor(species.type).darker(118)
+                                : typeColor(species.type);
     p->save();
     p->translate(topLeft);
     p->setPen(Qt::NoPen);
@@ -77,9 +80,9 @@ void drawCreature(QPainter* p, const Species& species, QPointF topLeft, bool fro
     p->drawEllipse(QRectF(2, 40, 44, 9));
 
     p->setBrush(body.darker(125));
-    if (woods)
+    if (woods || evolved)
         drawWoodsFeatures(p, species.type);
-    else switch (species.type) {
+    if (!woods) switch (species.type) {
     case Type::Fire: // pointed ears
         p->drawPolygon(QPolygonF({{9, 20}, {11, 1}, {23, 12}}));
         p->drawPolygon(QPolygonF({{39, 20}, {37, 1}, {25, 12}}));
@@ -101,6 +104,11 @@ void drawCreature(QPainter* p, const Species& species, QPointF topLeft, bool fro
     p->drawEllipse(QRectF(26, 38, 12, 7));
     p->setBrush(body);
     p->drawEllipse(QRectF(6, 8, 36, 35));
+
+    if (evolved) { // golden crest
+        p->setBrush(QColor(248, 208, 88));
+        p->drawPolygon(QPolygonF({{24, 4}, {28, 9}, {24, 14}, {20, 9}}));
+    }
 
     if (fromBehind) {
         p->setBrush(body.lighter(120));

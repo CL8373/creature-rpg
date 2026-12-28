@@ -46,5 +46,6 @@ private:
     int m_cursor = 0;
     double m_shownPlayerHp; // slides towards the real value
     double m_shownFoeHp;
-    double m_fade = 1.0; // black overlay when the battle opens
+    double m_fade = 1.0;  // black overlay when the battle opens
+    double m_flash = 0.0; // white overlay when a creature evolves
 };

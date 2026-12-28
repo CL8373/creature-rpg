@@ -56,6 +56,7 @@ private:
                 const std::string& attackerName);
     void foeTurn();
     void onFoeFainted();
+    void onLevelUp(const std::vector<Move>& oldMoves);
     void onPlayerFainted();
     std::vector<BattleEvent> takeEvents();
 

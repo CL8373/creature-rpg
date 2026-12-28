@@ -24,10 +24,10 @@ std::vector<BattleEvent> Battle::start() {
 }
 
 std::vector<BattleEvent> Battle::fight(std::size_t moveIndex) {
-    if (m_outcome != Outcome::Ongoing || moveIndex >= player().species().moves.size())
+    if (m_outcome != Outcome::Ongoing || moveIndex >= player().moves().size())
         return {};
 
-    const Move& move = player().species().moves[moveIndex];
+    const Move move = player().moves()[moveIndex];
     const int mine = player().speed(), theirs = foe().speed();
     const bool playerFirst = mine > theirs || (mine == theirs && chance(50));
 
@@ -180,7 +180,7 @@ void Battle::attack(const Creature& attacker, Creature& defender, const Move& mo
 }
 
 void Battle::foeTurn() {
-    const auto& moves = foe().species().moves;
+    const std::vector<Move> moves = foe().moves();
     const auto pick = std::uniform_int_distribution<std::size_t>(0, moves.size() - 1)(m_rng);
     attack(m_foes[m_foe], m_party[m_active], moves[pick], foeName());
     if (player().fainted())
@@ -193,10 +193,11 @@ void Battle::onFoeFainted() {
     int xp = std::max(1, foe().species().xpYield * foe().level() / 7);
     if (isTrainer())
         xp += xp / 2;
+    const std::vector<Move> oldMoves = player().moves();
     const int levels = m_party[m_active].gainXp(xp);
     say(player().name() + " gained " + std::to_string(xp) + " XP!");
     if (levels > 0)
-        say(player().name() + " grew to level " + std::to_string(player().level()) + "!");
+        onLevelUp(oldMoves);
 
     if (m_foe + 1 < int(m_foes.size())) {
         ++m_foe;
@@ -215,6 +216,32 @@ void Battle::onFoeFainted() {
     } else if (chance(20)) {
         ++m_bag.potions;
         say("You found a potion!");
+    }
+}
+
+void Battle::onLevelUp(const std::vector<Move>& oldMoves) {
+    say(player().name() + " grew to level " + std::to_string(player().level()) + "!");
+
+    const std::string oldName = player().name();
+    if (!player().species().evolvesInto.empty()
+        && player().level() >= player().species().evolveLevel) {
+        say("What? " + oldName + " is evolving!");
+        m_party[m_active].tryEvolve();
+        say(oldName + " evolved into " + player().name() + "!");
+    }
+
+    auto has = [](const std::vector<Move>& moves, const std::string& name) {
+        return std::any_of(moves.begin(), moves.end(),
+                           [&](const Move& m) { return m.name == name; });
+    };
+    const std::vector<Move> newMoves = player().moves();
+    for (const Move& m : oldMoves) {
+        if (!has(newMoves, m.name))
+            say(player().name() + " forgot " + m.name + "...");
+    }
+    for (const Move& m : newMoves) {
+        if (!has(oldMoves, m.name))
+            say(player().name() + " learned " + m.name + "!");
     }
 }
 

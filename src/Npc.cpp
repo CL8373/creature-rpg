@@ -58,7 +58,7 @@ const std::vector<NpcInfo>& allNpcs() {
          QColor(230, 230, 235), QColor(120, 60, 140),
          {"Elder Vesna: The woods whispered that you were coming.",
           "Elder Vesna: Let us see if they were right about you."},
-         {{"Glimmoth", 13}, {"Ripplefin", 14}, {"Magmole", 14}, {"Mossback", 15}},
+         {{"Glimmoth", 16}, {"Ripplefin", 17}, {"Magmole", 17}, {"Mossback", 18}},
          {"Elder Vesna: They were right. You are a true champion."},
          {"Elder Vesna: Rest well, champion. The woods will remember you."},
          {10, 5}},

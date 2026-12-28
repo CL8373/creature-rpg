@@ -28,10 +28,13 @@ void BattleScene::advance() {
     if (!m_queue.empty()) {
         const int previous = m_current.playerIndex;
         const int previousFoe = m_current.foeIndex;
+        const std::string previousName = m_current.player.name();
         m_current = m_queue.front();
         m_queue.pop_front();
         if (m_current.playerIndex != previous)
             m_shownPlayerHp = m_current.player.hp(); // new creature: don't slide
+        else if (m_current.player.name() != previousName)
+            m_flash = 1.0; // same creature, new form: it evolved
         if (m_current.foeIndex != previousFoe)
             m_shownFoeHp = m_current.foe.hp();
         m_mode = Mode::Message;
@@ -44,7 +47,7 @@ void BattleScene::advance() {
 
 int BattleScene::optionCount() const {
     switch (m_mode) {
-    case Mode::Moves: return int(m_battle.player().species().moves.size());
+    case Mode::Moves: return int(m_battle.player().moves().size());
     case Mode::Items: return 2;
     default:          return 4;
     }
@@ -98,6 +101,7 @@ void BattleScene::tick(double dt) {
     slide(m_shownPlayerHp, m_current.player);
     slide(m_shownFoeHp, m_current.foe);
     m_fade = std::max(0.0, m_fade - dt * 2.5);
+    m_flash = std::max(0.0, m_flash - dt * 1.2);
     update();
 }
 
@@ -125,6 +129,8 @@ void BattleScene::drawForeground(QPainter* p, const QRectF&) {
     drawStatus(p, QRectF(124, 72, 108, 37), m_current.player, m_shownPlayerHp, true);
     drawTextBox(p);
 
+    if (m_flash > 0)
+        p->fillRect(QRectF(0, 0, Width, 114), QColor(255, 255, 255, int(255 * m_flash)));
     if (m_fade > 0)
         p->fillRect(QRectF(0, 0, Width, Height), QColor(0, 0, 0, int(255 * m_fade)));
 }
@@ -160,7 +166,7 @@ void BattleScene::drawTextBox(QPainter* p) const {
     p->setPen(Qt::white);
 
     const bool moves = m_mode == Mode::Moves;
-    const auto& moveList = m_battle.player().species().moves;
+    const std::vector<Move> moveList = m_battle.player().moves();
     QStringList options;
     if (moves) {
         for (const Move& move : moveList)
