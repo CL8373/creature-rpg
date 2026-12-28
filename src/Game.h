@@ -6,16 +6,19 @@
 #include <QGraphicsView>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 #include <QTimer>
 #include <QVector>
+#include <functional>
 #include <random>
 
 class BattleScene;
 class PartyScene;
 class QGraphicsScene;
+class Npc;
+class Pickup;
 class TileMap;
 class Player;
-enum class Direction;
 
 // Owns the overworld scene, the party, the game loop and input. Switches to
 // a BattleScene during wild encounters and a PartyScene for the party menu.
@@ -31,6 +34,7 @@ protected:
     void keyReleaseEvent(QKeyEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
     void focusOutEvent(QFocusEvent* event) override;
+    void drawForeground(QPainter* painter, const QRectF& rect) override;
 
 private slots:
     void tick();
@@ -40,11 +44,20 @@ private:
     void onEnteredTile();
     void updateCamera();
     void clearInput();
-    void startBattle();
+    void startWildBattle();
+    void startTrainerBattle(Npc* npc);
+    void showBattle(BattleScene* battle);
     void endBattle();
     void healParty();
+    void addPickups();
+    bool takePickup(QPoint tile);
     void openParty();
     void closeParty();
+    void say(const QStringList& lines, std::function<void()> then = {});
+    void advanceDialog();
+    bool talkToFacing(); // false if nobody is there
+    void talkTo(Npc* npc);
+    Npc* trainerWatching(QPoint tile) const; // null if none
     void loadGame();
     void saveGame();
 
@@ -54,8 +67,17 @@ private:
     BattleScene* m_battle = nullptr; // set only during a battle
     PartyScene* m_partyScene = nullptr; // set only while it is open
 
+    QVector<Npc*> m_npcs;
+    QVector<Pickup*> m_pickups; // still on the map
+    Npc* m_opponent = nullptr; // set only during a trainer battle
+    QStringList m_dialog;      // lines still to read; the first is showing
+    std::function<void()> m_afterDialog;
+
     std::mt19937 m_rng;
     Party m_party;
+    Bag m_bag;
+    QStringList m_beatenTrainers;
+    QStringList m_collected; // pickups already taken
     QString m_savePath; // empty if saving is turned off
 
     QTimer m_timer;

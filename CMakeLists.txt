@@ -15,6 +15,13 @@ add_executable(CreatureRPG
     src/TileMap.cpp
     src/Player.h
     src/Player.cpp
+    src/Person.h
+    src/Person.cpp
+    src/Npc.h
+    src/Npc.cpp
+    src/Bag.h
+    src/Pickup.h
+    src/Pickup.cpp
     src/Creature.h
     src/Creature.cpp
     src/Battle.h

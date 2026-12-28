@@ -56,6 +56,8 @@ int Creature::speed() const { return m_species->baseSpeed * 2 * m_level / 100 + 
 
 void Creature::takeDamage(int amount) { m_hp = std::max(0, m_hp - amount); }
 
+void Creature::heal(int amount) { m_hp = std::min(maxHp(), m_hp + amount); }
+
 int Creature::gainXp(int amount) {
     if (m_level >= MaxLevel)
         return 0;

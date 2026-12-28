@@ -12,8 +12,10 @@ public:
     static constexpr int Width = 240; // same view size as the overworld
     static constexpr int Height = 160;
 
-    BattleScene(Party& party, const Creature& wild, std::mt19937& rng,
+    BattleScene(Party& party, Bag& bag, const Creature& wild, std::mt19937& rng,
                 QObject* parent = nullptr);
+    BattleScene(Party& party, Bag& bag, const Party& foes, const QString& trainer,
+                std::mt19937& rng, QObject* parent = nullptr);
 
     void handleKey(int key);
     void tick(double dt);
@@ -27,7 +29,7 @@ protected:
     void drawForeground(QPainter* painter, const QRectF& rect) override;
 
 private:
-    enum class Mode { Message, Menu, Moves };
+    enum class Mode { Message, Menu, Moves, Items };
 
     void play(std::vector<BattleEvent> events);
     void advance();
@@ -43,6 +45,6 @@ private:
     Mode m_mode = Mode::Message;
     int m_cursor = 0;
     double m_shownPlayerHp; // slides towards the real value
-    double m_shownWildHp;
+    double m_shownFoeHp;
     double m_fade = 1.0; // black overlay when the battle opens
 };

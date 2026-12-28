@@ -10,8 +10,8 @@ constexpr int W = BattleScene::Width;
 constexpr int H = BattleScene::Height;
 } // namespace
 
-PartyScene::PartyScene(Party& party, QObject* parent)
-    : QGraphicsScene(0, 0, W, H, parent), m_party(party) {}
+PartyScene::PartyScene(Party& party, Bag& bag, QObject* parent)
+    : QGraphicsScene(0, 0, W, H, parent), m_party(party), m_bag(bag) {}
 
 void PartyScene::confirm() {
     if (m_picked < 0) {
@@ -20,6 +20,15 @@ void PartyScene::confirm() {
     }
     std::swap(m_party[std::size_t(m_picked)], m_party[std::size_t(m_cursor)]);
     m_picked = -1;
+}
+
+void PartyScene::usePotion() {
+    Creature& c = m_party[std::size_t(m_cursor)];
+    // Potions don't revive: fainted creatures need the heal pad.
+    if (m_picked >= 0 || m_bag.potions <= 0 || c.fainted() || c.hp() == c.maxHp())
+        return;
+    --m_bag.potions;
+    c.heal(Bag::PotionHeal);
 }
 
 void PartyScene::handleKey(int key) {
@@ -39,6 +48,9 @@ void PartyScene::handleKey(int key) {
             return;
         }
         m_picked = -1;
+        break;
+    case Qt::Key_H:
+        usePotion();
         break;
     case Qt::Key_P:
         emit finished();
@@ -104,6 +116,6 @@ void PartyScene::drawForeground(QPainter* p, const QRectF&) {
     p->setPen(Qt::white);
     p->setFont(pixelFont(9));
     p->drawText(QRectF(6, 142, W - 12, 14), Qt::AlignLeft | Qt::AlignVCenter,
-                m_picked < 0 ? "Enter: move   Esc: back"
+                m_picked < 0 ? QString("Enter: move  H: potion (%1)  Esc: back").arg(m_bag.potions)
                              : "Swap with who?   Esc: cancel");
 }

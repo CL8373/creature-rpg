@@ -51,6 +51,7 @@ public:
 
     void takeDamage(int amount);
     void heal() { m_hp = maxHp(); }
+    void heal(int amount);
 
     // Returns the number of levels gained.
     int gainXp(int amount);

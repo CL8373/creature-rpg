@@ -4,12 +4,17 @@
 #include <QPainter>
 #include <algorithm>
 
-BattleScene::BattleScene(Party& party, const Creature& wild, std::mt19937& rng, QObject* parent)
+BattleScene::BattleScene(Party& party, Bag& bag, const Creature& wild, std::mt19937& rng,
+                         QObject* parent)
+    : BattleScene(party, bag, Party{wild}, QString(), rng, parent) {}
+
+BattleScene::BattleScene(Party& party, Bag& bag, const Party& foes, const QString& trainer,
+                         std::mt19937& rng, QObject* parent)
     : QGraphicsScene(0, 0, Width, Height, parent),
-      m_battle(party, wild, rng),
-      m_current{"", 0, m_battle.player(), wild, false},
+      m_battle(party, bag, foes, trainer.toStdString(), rng),
+      m_current{"", 0, m_battle.player(), 0, m_battle.foe(), false},
       m_shownPlayerHp(m_battle.player().hp()),
-      m_shownWildHp(wild.hp()) {
+      m_shownFoeHp(m_battle.foe().hp()) {
     play(m_battle.start());
 }
 
@@ -22,10 +27,13 @@ void BattleScene::advance() {
     m_cursor = 0;
     if (!m_queue.empty()) {
         const int previous = m_current.playerIndex;
+        const int previousFoe = m_current.foeIndex;
         m_current = m_queue.front();
         m_queue.pop_front();
         if (m_current.playerIndex != previous)
             m_shownPlayerHp = m_current.player.hp(); // new creature: don't slide
+        if (m_current.foeIndex != previousFoe)
+            m_shownFoeHp = m_current.foe.hp();
         m_mode = Mode::Message;
     } else if (m_battle.outcome() == Battle::Outcome::Ongoing) {
         m_mode = Mode::Menu;
@@ -35,7 +43,11 @@ void BattleScene::advance() {
 }
 
 int BattleScene::optionCount() const {
-    return m_mode == Mode::Moves ? int(m_battle.player().species().moves.size()) : 4;
+    switch (m_mode) {
+    case Mode::Moves: return int(m_battle.player().species().moves.size());
+    case Mode::Items: return 2;
+    default:          return 4;
+    }
 }
 
 void BattleScene::confirm() {
@@ -43,10 +55,12 @@ void BattleScene::confirm() {
         advance();
     } else if (m_mode == Mode::Moves) {
         play(m_battle.fight(std::size_t(m_cursor)));
+    } else if (m_mode == Mode::Items) {
+        play(m_cursor == 0 ? m_battle.tryCatch() : m_battle.usePotion());
     } else {
         switch (m_cursor) {
         case 0: m_mode = Mode::Moves; break;
-        case 1: play(m_battle.tryCatch()); break;
+        case 1: m_mode = Mode::Items; m_cursor = 0; break;
         case 2: play(m_battle.swap()); break;
         case 3: play(m_battle.run()); break;
         }
@@ -60,7 +74,7 @@ void BattleScene::handleKey(int key) {
         confirm();
         return;
     case Qt::Key_Escape: case Qt::Key_Backspace: case Qt::Key_X:
-        if (m_mode == Mode::Moves) {
+        if (m_mode == Mode::Moves || m_mode == Mode::Items) {
             m_mode = Mode::Menu;
             m_cursor = 0;
         }
@@ -82,7 +96,7 @@ void BattleScene::tick(double dt) {
         shown += std::clamp(c.hp() - shown, -step, step);
     };
     slide(m_shownPlayerHp, m_current.player);
-    slide(m_shownWildHp, m_current.wild);
+    slide(m_shownFoeHp, m_current.foe);
     m_fade = std::max(0.0, m_fade - dt * 2.5);
     update();
 }
@@ -96,18 +110,18 @@ void BattleScene::drawForeground(QPainter* p, const QRectF&) {
     p->drawEllipse(QRectF(142, 50, 84, 22));
     p->drawEllipse(QRectF(6, 96, 94, 26));
 
-    if (m_current.wildCaught) {
+    if (m_current.foeCaught) {
         p->setBrush(QColor(250, 250, 250));
         p->drawEllipse(QRectF(177, 47, 14, 14));
         p->setBrush(QColor(120, 80, 200));
         p->drawChord(QRectF(177, 47, 14, 14), 0, 180 * 16);
-    } else if (!m_current.wild.fainted() || m_shownWildHp > 0) {
-        drawCreature(p, m_current.wild.species(), QPointF(160, 14), false);
+    } else if (!m_current.foe.fainted() || m_shownFoeHp > 0) {
+        drawCreature(p, m_current.foe.species(), QPointF(160, 14), false);
     }
     if (!m_current.player.fainted() || m_shownPlayerHp > 0)
         drawCreature(p, m_current.player.species(), QPointF(29, 64), true);
 
-    drawStatus(p, QRectF(8, 8, 108, 27), m_current.wild, m_shownWildHp, false);
+    drawStatus(p, QRectF(8, 8, 108, 27), m_current.foe, m_shownFoeHp, false);
     drawStatus(p, QRectF(124, 72, 108, 37), m_current.player, m_shownPlayerHp, true);
     drawTextBox(p);
 
@@ -138,35 +152,37 @@ void BattleScene::drawStatus(QPainter* p, const QRectF& box, const Creature& c,
 }
 
 void BattleScene::drawTextBox(QPainter* p) const {
-    p->setPen(QPen(QColor(200, 168, 88), 2));
-    p->setBrush(QColor(40, 56, 80));
-    p->drawRoundedRect(QRectF(2, 115, Width - 4, 43), 3, 3);
-    p->setPen(Qt::white);
-    p->setFont(pixelFont(11));
-
     if (m_mode == Mode::Message) {
-        p->drawText(QRectF(10, 121, Width - 30, 32), Qt::TextWordWrap,
-                    QString::fromStdString(m_current.text));
-        p->setPen(Qt::NoPen);
-        p->setBrush(Qt::white);
-        p->drawPolygon(QPolygonF({{224, 147}, {231, 147}, {227.5, 152}}));
+        drawMessageBox(p, QString::fromStdString(m_current.text));
         return;
     }
+    drawMessageBox(p, QString());
+    p->setPen(Qt::white);
 
     const bool moves = m_mode == Mode::Moves;
     const auto& moveList = m_battle.player().species().moves;
-    const QStringList menu = {"FIGHT", "CATCH", "SWAP", "RUN"};
-    const double left = moves ? 18 : 128;
-    const double column = moves ? 78 : 54;
-    if (!moves)
+    QStringList options;
+    if (moves) {
+        for (const Move& move : moveList)
+            options << QString::fromStdString(move.name);
+    } else if (m_mode == Mode::Items) {
+        options << QString("Orb x%1").arg(m_battle.bag().orbs)
+                << QString("Potion x%1").arg(m_battle.bag().potions);
+    } else {
+        options << "FIGHT" << "BAG" << "SWAP" << "RUN";
+    }
+
+    const bool menu = m_mode == Mode::Menu;
+    const double left = menu ? 128 : 18;
+    const double column = menu ? 54 : 78;
+    if (menu)
         p->drawText(QRectF(10, 121, 104, 32), Qt::TextWordWrap, "What will you do?");
 
     for (int i = 0; i < optionCount(); ++i) {
         const double x = left + (i % 2) * column;
         const double y = 121 + (i / 2) * 17;
-        const QString text = moves ? QString::fromStdString(moveList[std::size_t(i)].name) : menu[i];
         p->setPen(Qt::white);
-        p->drawText(QPointF(x, y + 10), text);
+        p->drawText(QPointF(x, y + 10), options[i]);
         if (i == m_cursor) {
             p->setPen(Qt::NoPen);
             p->setBrush(QColor(248, 208, 88));

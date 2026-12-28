@@ -31,7 +31,7 @@ Tile TileMap::tileAt(int x, int y) const {
 
 bool TileMap::isWalkable(int x, int y) const {
     const Tile t = tileAt(x, y);
-    return t != Tile::Tree && t != Tile::Water;
+    return t != Tile::Tree && t != Tile::Water && !m_obstacles.contains(QPoint(x, y));
 }
 
 QRectF TileMap::boundingRect() const {

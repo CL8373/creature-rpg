@@ -3,14 +3,22 @@
 #include <algorithm>
 #include <utility>
 
-Battle::Battle(Party& party, Creature wild, std::mt19937& rng)
-    : m_party(party), m_wild(std::move(wild)), m_rng(rng) {
+Battle::Battle(Party& party, Bag& bag, Creature wild, std::mt19937& rng)
+    : Battle(party, bag, Party{std::move(wild)}, "", rng) {}
+
+Battle::Battle(Party& party, Bag& bag, Party foes, std::string trainer, std::mt19937& rng)
+    : m_party(party), m_bag(bag), m_foes(std::move(foes)), m_trainer(std::move(trainer)), m_rng(rng) {
     while (m_active + 1 < int(m_party.size()) && m_party[m_active].fainted())
         ++m_active;
 }
 
 std::vector<BattleEvent> Battle::start() {
-    say("A wild " + m_wild.name() + " appeared!");
+    if (isTrainer()) {
+        say(m_trainer + " wants to battle!");
+        say(m_trainer + " sent out " + foe().name() + "!");
+    } else {
+        say("A wild " + foe().name() + " appeared!");
+    }
     say("Go, " + player().name() + "!");
     return takeEvents();
 }
@@ -20,45 +28,73 @@ std::vector<BattleEvent> Battle::fight(std::size_t moveIndex) {
         return {};
 
     const Move& move = player().species().moves[moveIndex];
-    const int mine = player().speed(), theirs = m_wild.speed();
+    const int mine = player().speed(), theirs = foe().speed();
     const bool playerFirst = mine > theirs || (mine == theirs && chance(50));
 
     if (!playerFirst) {
         const int before = m_active;
-        wildTurn();
+        foeTurn();
         // If our creature fainted, its replacement doesn't get to act this turn.
         if (m_outcome != Outcome::Ongoing || m_active != before)
             return takeEvents();
     }
 
-    attack(player(), m_wild, move, player().name());
-    if (m_wild.fainted())
-        onWildFainted();
+    attack(player(), m_foes[m_foe], move, player().name());
+    if (foe().fainted())
+        onFoeFainted();
     else if (playerFirst)
-        wildTurn();
+        foeTurn();
     return takeEvents();
 }
 
 std::vector<BattleEvent> Battle::tryCatch() {
     if (m_outcome != Outcome::Ongoing)
         return {};
+    if (isTrainer()) {
+        say("You can't catch a trainer's creature!");
+        return takeEvents();
+    }
     if (m_party.size() >= MaxPartySize) {
         say("Your party is full!");
         return takeEvents();
     }
 
+    if (m_bag.orbs <= 0) {
+        say("You're out of capture orbs!");
+        return takeEvents();
+    }
+
+    --m_bag.orbs;
     say("You threw a capture orb...");
     // 30% at full health, rising to almost 90% when nearly fainted.
-    const int percent = 30 + 60 * (m_wild.maxHp() - m_wild.hp()) / m_wild.maxHp();
+    const int percent = 30 + 60 * (foe().maxHp() - foe().hp()) / foe().maxHp();
     if (chance(percent)) {
         m_caught = true;
         m_outcome = Outcome::Caught;
-        say("Gotcha! " + m_wild.name() + " joined your party!");
-        m_party.push_back(m_wild);
+        say("Gotcha! " + foe().name() + " joined your party!");
+        m_party.push_back(m_foes[m_foe]);
     } else {
-        say(m_wild.name() + " broke free!");
-        wildTurn();
+        say(foe().name() + " broke free!");
+        foeTurn();
     }
+    return takeEvents();
+}
+
+std::vector<BattleEvent> Battle::usePotion() {
+    if (m_outcome != Outcome::Ongoing)
+        return {};
+    if (m_bag.potions <= 0) {
+        say("You're out of potions!");
+        return takeEvents();
+    }
+    if (player().hp() == player().maxHp()) {
+        say(player().name() + " is already at full health!");
+        return takeEvents();
+    }
+    --m_bag.potions;
+    m_party[m_active].heal(Bag::PotionHeal);
+    say("You used a potion on " + player().name() + ".");
+    foeTurn();
     return takeEvents();
 }
 
@@ -73,21 +109,33 @@ std::vector<BattleEvent> Battle::swap() {
     say("Come back, " + player().name() + "!");
     m_active = next;
     say("Go, " + player().name() + "!");
-    wildTurn();
+    foeTurn();
     return takeEvents();
 }
 
 std::vector<BattleEvent> Battle::run() {
     if (m_outcome != Outcome::Ongoing)
         return {};
-    if (player().speed() >= m_wild.speed() || chance(60)) {
+    if (isTrainer()) {
+        say("You can't run from a trainer battle!");
+        return takeEvents();
+    }
+    if (player().speed() >= foe().speed() || chance(60)) {
         m_outcome = Outcome::Ran;
         say("Got away safely!");
     } else {
         say("Couldn't escape!");
-        wildTurn();
+        foeTurn();
     }
     return takeEvents();
+}
+
+std::string Battle::foeName() const {
+    return (isTrainer() ? "Foe " : "Wild ") + foe().name();
+}
+
+BattleEvent Battle::event(const std::string& text) const {
+    return {text, m_active, player(), m_foe, foe(), m_caught};
 }
 
 bool Battle::chance(int percent) {
@@ -105,7 +153,7 @@ int Battle::nextHealthy() const {
 }
 
 void Battle::say(const std::string& text) {
-    m_events.push_back({text, m_active, player(), m_wild, m_caught});
+    m_events.push_back(event(text));
 }
 
 void Battle::attack(const Creature& attacker, Creature& defender, const Move& move,
@@ -128,26 +176,46 @@ void Battle::attack(const Creature& attacker, Creature& defender, const Move& mo
     else if (effect < 1.0)
         say("It's not very effective...");
     else
-        m_events.back() = {m_events.back().text, m_active, player(), m_wild, m_caught};
+        m_events.back() = event(m_events.back().text); // show the damage right away
 }
 
-void Battle::wildTurn() {
-    const auto& moves = m_wild.species().moves;
+void Battle::foeTurn() {
+    const auto& moves = foe().species().moves;
     const auto pick = std::uniform_int_distribution<std::size_t>(0, moves.size() - 1)(m_rng);
-    attack(m_wild, m_party[m_active], moves[pick], "Wild " + m_wild.name());
+    attack(m_foes[m_foe], m_party[m_active], moves[pick], foeName());
     if (player().fainted())
         onPlayerFainted();
 }
 
-void Battle::onWildFainted() {
-    m_outcome = Outcome::Won;
-    say("Wild " + m_wild.name() + " fainted!");
+void Battle::onFoeFainted() {
+    say(foeName() + " fainted!");
 
-    const int xp = std::max(1, m_wild.species().xpYield * m_wild.level() / 7);
+    int xp = std::max(1, foe().species().xpYield * foe().level() / 7);
+    if (isTrainer())
+        xp += xp / 2;
     const int levels = m_party[m_active].gainXp(xp);
     say(player().name() + " gained " + std::to_string(xp) + " XP!");
     if (levels > 0)
         say(player().name() + " grew to level " + std::to_string(player().level()) + "!");
+
+    if (m_foe + 1 < int(m_foes.size())) {
+        ++m_foe;
+        say(m_trainer + " sent out " + foe().name() + "!");
+        return;
+    }
+    m_outcome = Outcome::Won;
+    if (isTrainer()) {
+        say("You defeated " + m_trainer + "!");
+        return;
+    }
+    // Wild creatures sometimes drop items, so you can never run out for good.
+    if (chance(30)) {
+        ++m_bag.orbs;
+        say("You found a capture orb!");
+    } else if (chance(20)) {
+        ++m_bag.potions;
+        say("You found a potion!");
+    }
 }
 
 void Battle::onPlayerFainted() {

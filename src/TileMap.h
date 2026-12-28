@@ -19,6 +19,7 @@ public:
 
     Tile tileAt(int x, int y) const;
     bool isWalkable(int x, int y) const;
+    void addObstacle(QPoint tile) { m_obstacles.append(tile); } // e.g. a person
 
     QRectF boundingRect() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
@@ -28,4 +29,5 @@ private:
     int m_width = 0;
     int m_height = 0;
     QVector<Tile> m_tiles;
+    QVector<QPoint> m_obstacles;
 };

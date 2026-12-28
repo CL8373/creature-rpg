@@ -1,11 +1,11 @@
 #pragma once
 
+#include "Person.h"
+
 #include <QGraphicsItem>
 #include <QPoint>
 
 class TileMap;
-
-enum class Direction { Down, Up, Left, Right };
 
 // The player moves one tile at a time. Logical position is in tile
 // coordinates; the drawn position slides smoothly between tiles.

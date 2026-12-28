@@ -88,3 +88,17 @@ void drawHpBar(QPainter* p, const QRectF& r, double fraction) {
                        : fraction > 0.2 ? QColor(232, 184, 48) : QColor(224, 64, 56);
     drawBar(p, r, fraction, color);
 }
+
+void drawMessageBox(QPainter* p, const QString& text) {
+    p->setPen(QPen(QColor(200, 168, 88), 2));
+    p->setBrush(QColor(40, 56, 80));
+    p->drawRoundedRect(QRectF(2, 115, 236, 43), 3, 3);
+    p->setFont(pixelFont(11));
+    if (text.isEmpty())
+        return;
+    p->setPen(Qt::white);
+    p->drawText(QRectF(10, 119, 212, 38), Qt::TextWordWrap, text);
+    p->setPen(Qt::NoPen);
+    p->setBrush(Qt::white);
+    p->drawPolygon(QPolygonF({{224, 147}, {231, 147}, {227.5, 152}}));
+}

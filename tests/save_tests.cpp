@@ -19,9 +19,12 @@ int main() {
         a.gainXp(20);
         a.takeDamage(4);
         b.takeDamage(999);
-        CHECK(writeSave(path, {{a, b}, QPoint(3, 4)}));
+        CHECK(writeSave(path, {{a, b}, QPoint(3, 4), {"mika"}, {7, 0}, {"northeast"}}));
         const auto s = readSave(path);
         CHECK(s && s->party.size() == 2 && s->tile == QPoint(3, 4));
+        CHECK(s && s->bag.orbs == 7 && s->bag.potions == 0);
+        CHECK(s && s->collected == QStringList{"northeast"});
+        CHECK(s && s->beatenTrainers == QStringList{"mika"});
         if (s && s->party.size() == 2) {
             const Creature& c = s->party[0];
             CHECK(c.name() == a.name() && c.level() == 7 && c.xp() == a.xp() && c.hp() == a.hp());
@@ -47,7 +50,9 @@ int main() {
         CHECK(!load(wrap(R"({"species":"Puddlet"})")));
         CHECK(!load(wrap(one + "," + one + "," + one + "," + one + "," + one + "," + one + "," + one)));
         CHECK(!load(wrap(one).replace("\"version\":1", "\"version\":99")));
-        const auto s = load(wrap(one));
+        const auto s = load(wrap(one)); // has no trainers or items, like older saves
+        CHECK(s && s->beatenTrainers.isEmpty() && s->collected.isEmpty());
+        CHECK(s && s->bag.orbs == Bag{}.orbs && s->bag.potions == Bag{}.potions);
         CHECK(s && s->party[0].level() == 5 && s->party[0].hp() == s->party[0].maxHp());
         const auto low = load(wrap(R"({"species":"Puddlet","xp":-5,"hp":-5})"));
         CHECK(low && low->party[0].level() == 1 && low->party[0].hp() == 0);

@@ -22,7 +22,11 @@ bool writeSave(const QString& path, const SaveData& data) {
     const QJsonObject root{{"version", kSaveVersion},
                            {"x", data.tile.x()},
                            {"y", data.tile.y()},
-                           {"party", party}};
+                           {"party", party},
+                           {"beatenTrainers", QJsonArray::fromStringList(data.beatenTrainers)},
+                           {"orbs", data.bag.orbs},
+                           {"potions", data.bag.potions},
+                           {"collected", QJsonArray::fromStringList(data.collected)}};
 
     if (!QDir().mkpath(QFileInfo(path).absolutePath()))
         return false;
@@ -44,6 +48,13 @@ std::optional<SaveData> readSave(const QString& path) {
 
     SaveData data;
     data.tile = QPoint(root["x"].toInt(-1), root["y"].toInt(-1));
+    // Older saves have no items: they get what a new game starts with.
+    data.bag.orbs = qBound(0, root["orbs"].toInt(data.bag.orbs), 999);
+    data.bag.potions = qBound(0, root["potions"].toInt(data.bag.potions), 999);
+    for (const QJsonValue& id : root["collected"].toArray())
+        data.collected.append(id.toString());
+    for (const QJsonValue& id : root["beatenTrainers"].toArray()) // missing in older saves
+        data.beatenTrainers.append(id.toString());
     for (const QJsonValue& value : root["party"].toArray()) {
         const QJsonObject c = value.toObject();
         const Species* species = findSpecies(c["species"].toString().toStdString());
