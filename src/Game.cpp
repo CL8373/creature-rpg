@@ -8,6 +8,7 @@
 #include "SaveGame.h"
 #include "SoundPlayer.h"
 #include "TileMap.h"
+#include "TitleScene.h"
 #include "World.h"
 
 #include <QCloseEvent>
@@ -21,6 +22,7 @@
 
 namespace {
 constexpr int kEncounterPercent = 10; // per step in tall grass
+constexpr int kStarterLevel = 5;
 constexpr double kBannerSeconds = 2.5;
 } // namespace
 
@@ -28,7 +30,6 @@ Game::Game(const QString& savePath, QWidget* parent)
     : QGraphicsView(parent), m_sounds(new SoundPlayer(this)),
       m_rng(QRandomGenerator::global()->generate()), m_savePath(savePath) {
     setWindowTitle("Creature RPG");
-    m_party.emplace_back(allSpecies().front(), 5); // starter
 
     m_scene = new QGraphicsScene(this);
     setScene(m_scene);
@@ -51,7 +52,7 @@ Game::Game(const QString& savePath, QWidget* parent)
     m_timer.start(16);
     m_clock.start();
 
-    updateCamera();
+    openTitle();
 }
 
 void Game::keyPressEvent(QKeyEvent* event) {
@@ -60,6 +61,10 @@ void Game::keyPressEvent(QKeyEvent* event) {
     const int key = event->key();
     if (key == Qt::Key_M) {
         toggleSound();
+        return;
+    }
+    if (m_title) {
+        m_title->handleKey(key);
         return;
     }
     if (m_battle) {
@@ -128,6 +133,10 @@ void Game::toggleSound() {
 void Game::tick() {
     const double dt = m_clock.restart() / 1000.0;
 
+    if (m_title) {
+        m_title->tick(dt);
+        return;
+    }
     if (m_battle) {
         m_battle->tick(dt);
         return;
@@ -429,6 +438,49 @@ void Game::closeParty() {
     saveGame();
 }
 
+void Game::openTitle() {
+    QString saved;
+    if (m_hasSave) {
+        const Creature& lead = m_party.front();
+        saved = QString("%1 Lv%2").arg(QString::fromStdString(lead.name())).arg(lead.level());
+    }
+    m_title = new TitleScene(saved, this);
+    connect(m_title, &TitleScene::playSound, m_sounds, &SoundPlayer::play);
+    connect(m_title, &TitleScene::continueChosen, this, &Game::closeTitle);
+    connect(m_title, &TitleScene::newGameChosen, this, &Game::startNewGame);
+    setScene(m_title);
+}
+
+void Game::closeTitle() {
+    clearInput();
+    setScene(m_scene);
+    m_title->deleteLater(); // it is still emitting a signal
+    m_title = nullptr;
+    showBanner(m_mapInfo->name);
+    updateCamera();
+}
+
+void Game::startNewGame(const Species& starter) {
+    if (m_hasSave) {
+        // Keep one copy of the replaced game, in case this was a mistake.
+        const QString previous = m_savePath + ".previous";
+        QFile::remove(previous);
+        QFile::copy(m_savePath, previous);
+    }
+    m_party = {Creature(starter, kStarterLevel)};
+    m_bag = Bag{};
+    m_beatenTrainers.clear();
+    m_collected.clear();
+    m_respawn = {};
+
+    closeTitle();
+    enterMap({}, Direction::Down);
+    const QString name = QString::fromStdString(starter.name);
+    say({QString("%1 is excited to travel with you!").arg(name),
+         "Search the tall grass for wild creatures, and talk to people for tips."});
+    saveGame();
+}
+
 void Game::loadGame() {
     enterMap({}, Direction::Down); // a new game, unless there is a save
     if (!QFile::exists(m_savePath))
@@ -448,6 +500,7 @@ void Game::loadGame() {
         return;
     }
 
+    m_hasSave = true;
     m_party = save->party;
     m_beatenTrainers = save->beatenTrainers;
     m_bag = save->bag;
@@ -464,7 +517,7 @@ void Game::loadGame() {
 }
 
 void Game::saveGame() {
-    if (m_savePath.isEmpty())
+    if (m_title || m_savePath.isEmpty())
         return;
     if (!writeSave(m_savePath, {m_party, {m_mapInfo->id, m_player->tile()}, m_beatenTrainers,
                                 m_bag, m_collected, m_respawn, m_sounds->muted()}))

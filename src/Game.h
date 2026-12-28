@@ -22,10 +22,12 @@ class Pickup;
 class TileMap;
 class Player;
 class SoundPlayer;
+class TitleScene;
 struct MapInfo;
 
 // Owns the overworld scene, the party, the game loop and input. Switches to
-// a BattleScene during wild encounters and a PartyScene for the party menu.
+// a BattleScene for battles, a PartyScene for the party menu and a TitleScene
+// at the start.
 // Loads the save file on start; saves after battles, healing, changing maps,
 // visiting the party screen, and on close.
 class Game : public QGraphicsView {
@@ -65,6 +67,9 @@ private:
     bool talkToFacing(); // false if nobody is there
     void talkTo(Npc* npc);
     Npc* trainerWatching(QPoint tile) const; // null if none
+    void openTitle();
+    void closeTitle();
+    void startNewGame(const Species& starter);
     void loadGame();
     void saveGame();
 
@@ -79,6 +84,8 @@ private:
 
     BattleScene* m_battle = nullptr; // set only during a battle
     PartyScene* m_partyScene = nullptr; // set only while it is open
+    TitleScene* m_title = nullptr; // set until a game is chosen; nothing is saved before that
+    bool m_hasSave = false;
 
     Npc* m_opponent = nullptr; // set only during a trainer battle
     QStringList m_dialog;      // lines still to read; the first is showing

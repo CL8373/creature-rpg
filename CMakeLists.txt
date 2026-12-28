@@ -38,6 +38,8 @@ add_executable(CreatureRPG
     src/CreatureArt.cpp
     src/PartyScene.h
     src/PartyScene.cpp
+    src/TitleScene.h
+    src/TitleScene.cpp
     src/SaveGame.h
     src/SaveGame.cpp
 )

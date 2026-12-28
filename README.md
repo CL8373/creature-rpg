@@ -36,6 +36,7 @@ M turns sound on or off anywhere.
 
 ## Playing
 
+- Choose Cinderpup, Puddlet or Thornling as your partner when you start a new game.
 - Each step in tall grass has a 10% chance of a wild battle. Grass further from the start has tougher creatures.
 - **Fight** to earn XP, open your **Bag** to throw a capture orb (up to 6 in your party; easier at low HP) or use a potion (heals 20 HP), **Swap** to send out the next healthy creature, or **Run**.
 - Creatures learn new moves as they level up, keeping the newest four. The meadow creatures evolve at level 12 or 14.
@@ -45,7 +46,7 @@ M turns sound on or off anywhere.
 - Beat Captain Sol at the end of the meadow path to reach the Whispering Woods.
 - Step on the pad with the red cross to heal. If your whole party faints, you return to the last pad you used, healed.
 - The first healthy creature in your party is sent into battle first.
-- The game saves by itself after battles, after healing, when you leave the party screen and when you close the window. The save is `%APPDATA%\CreatureRPG\save.json` on Windows; delete it to start over.
+- The game saves by itself after battles, after healing, when you leave the party screen and when you close the window. The save is `%APPDATA%\CreatureRPG\save.json` on Windows; choose New Game on the title screen to start over. The replaced game is kept next to it as `save.json.previous`.
 
 ## Layout
 
@@ -65,6 +66,7 @@ M turns sound on or off anywhere.
 | `src/Creature.*` | Species list, moves, stats, XP (plain C++) |
 | `src/Battle.*` | Battle rules (plain C++) |
 | `src/BattleScene.*` | Battle screen and menus |
+| `src/TitleScene.*` | Title screen and starter choice |
 | `src/PartyScene.*` | Party screen: details and reordering |
 | `src/CreatureArt.*` | Drawing helpers shared by the battle and party screens |
 | `src/SaveGame.*` | Reading and writing the save file (JSON) |
