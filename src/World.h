@@ -27,6 +27,7 @@ struct MapInfo {
     QStringList rows; // see TileMap for the legend
     std::vector<EncounterZone> zones; // the first one containing the player is used
     std::vector<Exit> exits;
+    bool mountain = false; // rocky battle background
 };
 
 // The first map is where a new game starts.

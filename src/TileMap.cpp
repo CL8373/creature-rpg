@@ -3,6 +3,8 @@
 #include <QPainter>
 #include <QStyleOptionGraphicsItem>
 
+static const QColor kDirt(184, 158, 128);
+
 TileMap::TileMap(const QStringList& rows) {
     m_height = rows.size();
     m_width = m_height > 0 ? rows.first().size() : 0;
@@ -17,6 +19,9 @@ TileMap::TileMap(const QStringList& rows) {
             case 'T': m_tiles.append(Tile::Tree); break;
             case '~': m_tiles.append(Tile::Water); break;
             case '+': m_tiles.append(Tile::HealPad); break;
+            case 'R': m_tiles.append(Tile::Rock); break;
+            case ',': m_tiles.append(Tile::Dirt); break;
+            case ';': m_tiles.append(Tile::Scrub); break;
             default:  m_tiles.append(Tile::Grass); break;
             }
         }
@@ -31,7 +36,12 @@ Tile TileMap::tileAt(int x, int y) const {
 
 bool TileMap::isWalkable(int x, int y) const {
     const Tile t = tileAt(x, y);
-    return t != Tile::Tree && t != Tile::Water && !m_obstacles.contains(QPoint(x, y));
+    return t != Tile::Tree && t != Tile::Water && t != Tile::Rock && !m_obstacles.contains(QPoint(x, y));
+}
+
+bool TileMap::hasWildCreatures(int x, int y) const {
+    const Tile t = tileAt(x, y);
+    return t == Tile::TallGrass || t == Tile::Scrub;
 }
 
 QRectF TileMap::boundingRect() const {
@@ -65,6 +75,29 @@ void TileMap::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, Q
                 break;
             case Tile::Path:
                 painter->fillRect(r, QColor(222, 196, 140));
+                break;
+            case Tile::Dirt:
+                painter->fillRect(r, kDirt);
+                break;
+            case Tile::Scrub:
+                painter->fillRect(r, kDirt);
+                painter->setPen(QPen(QColor(110, 104, 48), 1.5));
+                for (int i = 0; i < 3; ++i) {
+                    const qreal bx = r.left() + 3 + i * 5;
+                    painter->drawLine(QPointF(bx, r.bottom() - 2), QPointF(bx - 1.5, r.top() + 6));
+                    painter->drawLine(QPointF(bx, r.bottom() - 2), QPointF(bx + 1.5, r.top() + 6));
+                }
+                break;
+            case Tile::Rock:
+                painter->fillRect(r, kDirt);
+                painter->setPen(Qt::NoPen);
+                painter->setBrush(QColor(104, 100, 108));
+                painter->drawPolygon(QPolygonF({r.topLeft() + QPointF(0, 15), r.topLeft() + QPointF(2, 5),
+                                                r.topLeft() + QPointF(8, 0), r.topLeft() + QPointF(14, 4),
+                                                r.topLeft() + QPointF(16, 15)}));
+                painter->setBrush(QColor(144, 140, 148));
+                painter->drawPolygon(QPolygonF({r.topLeft() + QPointF(3, 8), r.topLeft() + QPointF(4, 5),
+                                                r.topLeft() + QPointF(8, 2), r.topLeft() + QPointF(9, 7)}));
                 break;
             case Tile::HealPad:
                 painter->fillRect(r, QColor(240, 240, 245));

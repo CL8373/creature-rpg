@@ -18,18 +18,18 @@ static void check(bool ok, const QString& what) {
 
 using Spot = std::pair<QString, QPoint>;
 
-static QSet<Spot> peopleTiles(bool trainersBeaten) {
+static QSet<Spot> peopleTiles(const QSet<QString>& beaten) {
     QSet<Spot> tiles;
     for (const NpcInfo& n : allNpcs()) {
-        const bool moved = trainersBeaten && !n.stepAside.empty();
+        const bool moved = beaten.contains(n.id) && !n.stepAside.empty();
         tiles.insert({n.map, moved ? n.stepAside.front() : n.tile});
     }
     return tiles;
 }
 
 // Everywhere the player can walk from the start of the game.
-static QSet<Spot> reachable(bool trainersBeaten) {
-    const QSet<Spot> people = peopleTiles(trainersBeaten);
+static QSet<Spot> reachable(const QSet<QString>& beaten) {
+    const QSet<Spot> people = peopleTiles(beaten);
     QSet<Spot> seen;
     QVector<Spot> todo{{allMaps().front().id, allMaps().front().entry}};
     while (!todo.isEmpty()) {
@@ -55,7 +55,10 @@ static QSet<Spot> reachable(bool trainersBeaten) {
 }
 
 int main() {
-    const QSet<Spot> reach = reachable(true);
+    QSet<QString> everyone;
+    for (const NpcInfo& n : allNpcs())
+        everyone.insert(n.id);
+    const QSet<Spot> reach = reachable(everyone);
     QSet<QString> ids;
     auto unique = [&](const QString& id) {
         check(!ids.contains(id), "duplicate id " + id);
@@ -64,6 +67,7 @@ int main() {
 
     for (const MapInfo& map : allMaps()) {
         unique(map.id);
+        check(map.name.size() <= 16, map.id + ": name too long for the banner");
         const TileMap tiles(map.rows);
         for (const QString& row : map.rows)
             check(row.size() == tiles.width(), map.id + ": uneven row " + row);
@@ -89,7 +93,7 @@ int main() {
                 const QString at = QString("%1 at %2,%3").arg(map.id).arg(x).arg(y);
                 if (edge)
                     check(!tiles.isWalkable(x, y) || exits.contains(p), "open edge in " + at);
-                if (tiles.tileAt(x, y) == Tile::TallGrass) {
+                if (tiles.hasWildCreatures(x, y)) {
                     bool covered = false;
                     for (const EncounterZone& zone : map.zones)
                         covered = covered || zone.area.contains(p);
@@ -131,8 +135,10 @@ int main() {
         }
     }
 
-    // Captain Sol guards the way to the woods.
-    check(!reachable(false).contains({"woods", findMap("woods")->entry}), "woods aren't guarded");
+    // Captain Sol guards the way to the woods, and Elder Vesna the mountain.
+    check(!reachable({}).contains({"woods", findMap("woods")->entry}), "woods aren't guarded");
+    check(!reachable({"sol"}).contains({"mountain", findMap("mountain")->entry}),
+          "mountain isn't guarded");
 
     std::cout << (failures ? "Some tests failed\n" : "All tests passed\n");
     return failures ? 1 : 0;

@@ -18,6 +18,10 @@ int main() {
     CHECK(typeMultiplier(Type::Water, Type::Fire) == 2.0);
     CHECK(typeMultiplier(Type::Fire, Type::Water) == 0.5);
     CHECK(typeMultiplier(Type::Normal, Type::Grass) == 1.0);
+    CHECK(typeMultiplier(Type::Grass, Type::Fire) == 0.5);
+    CHECK(typeMultiplier(Type::Grass, Type::Rock) == 2.0);
+    CHECK(typeMultiplier(Type::Rock, Type::Fire) == 2.0);
+    CHECK(typeMultiplier(Type::Normal, Type::Rock) == 0.5);
     for (const Species& s : allSpecies())
     {
         CHECK(!Creature(s, 1).moves().empty());

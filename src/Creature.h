@@ -5,7 +5,7 @@
 
 // Creature data and stats. Plain C++ (no Qt) so it can be unit tested.
 
-enum class Type { Normal, Fire, Water, Grass };
+enum class Type { Normal, Fire, Water, Grass, Rock };
 
 // Damage multiplier: 2.0 strong, 0.5 weak, 1.0 neutral.
 double typeMultiplier(Type attack, Type defender);

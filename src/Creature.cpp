@@ -3,12 +3,22 @@
 #include <algorithm>
 
 double typeMultiplier(Type attack, Type defender) {
-    if (attack == Type::Normal || defender == Type::Normal)
-        return 1.0;
-    const bool strong = (attack == Type::Fire && defender == Type::Grass)
-                     || (attack == Type::Grass && defender == Type::Water)
-                     || (attack == Type::Water && defender == Type::Fire);
-    return strong ? 2.0 : 0.5;
+    constexpr double strong = 2.0, weak = 0.5, neutral = 1.0;
+    switch (attack) {
+    case Type::Normal:
+        return defender == Type::Rock ? weak : neutral;
+    case Type::Fire:
+        return defender == Type::Grass ? strong : defender == Type::Normal ? neutral : weak;
+    case Type::Water:
+        return defender == Type::Fire || defender == Type::Rock ? strong
+             : defender == Type::Normal ? neutral : weak;
+    case Type::Grass:
+        return defender == Type::Water || defender == Type::Rock ? strong
+             : defender == Type::Normal ? neutral : weak;
+    case Type::Rock:
+        return defender == Type::Fire ? strong : defender == Type::Rock ? weak : neutral;
+    }
+    return neutral;
 }
 
 const std::vector<Species>& allSpecies() {
@@ -32,6 +42,21 @@ const std::vector<Species>& allSpecies() {
     static const LearnSet fluffowl = {tackle,
         {1, {"Peck", Type::Normal, 45, 95}}, {8, {"Wing Slap", Type::Normal, 60, 90}}};
 
+    static const LearnSet magmole = {tackle,
+        {1, {"Ember", Type::Fire, 45, 95}}, {10, {"Lava Claw", Type::Fire, 60, 90}},
+        {13, {"Body Slam", Type::Normal, 65, 85}}, {18, {"Rock Toss", Type::Rock, 60, 90}}};
+    static const LearnSet ripplefin = {tackle,
+        {1, {"Splash Jet", Type::Water, 45, 95}}, {10, {"Riptide", Type::Water, 60, 90}},
+        {13, {"Fin Slash", Type::Normal, 60, 95}}};
+    static const LearnSet mossback = {tackle,
+        {1, {"Leaf Dart", Type::Grass, 45, 95}}, {10, {"Vine Crush", Type::Grass, 60, 90}},
+        {13, {"Shell Bash", Type::Normal, 65, 85}}};
+    static const LearnSet glimmoth = {tackle,
+        {1, {"Gust", Type::Normal, 50, 95}}, {10, {"Dazzle", Type::Normal, 75, 70}}};
+    static const LearnSet pebblit = {tackle,
+        {1, {"Rock Toss", Type::Rock, 60, 90}}, {16, {"Body Slam", Type::Normal, 65, 85}},
+        {20, {"Rockslide", Type::Rock, 75, 85}}};
+
     static const std::vector<Species> species = {
         // name, type, hp, attack, defense, speed, xp yield, moves, look, evolution
         {"Cinderpup", Type::Fire, 45, 55, 42, 60, 62, cinderpup, 0, "Pyrehound", 14},
@@ -39,17 +64,10 @@ const std::vector<Species>& allSpecies() {
         {"Thornling", Type::Grass, 48, 50, 50, 48, 62, thornling, 0, "Bramblehorn", 14},
         {"Fluffowl", Type::Normal, 42, 45, 40, 58, 55, fluffowl, 0, "Stormowl", 12},
         // Found in the Whispering Woods
-        {"Magmole", Type::Fire, 58, 66, 58, 38, 90,
-         {tackle, {1, {"Ember", Type::Fire, 45, 95}}, {10, {"Lava Claw", Type::Fire, 60, 90}},
-          {13, {"Body Slam", Type::Normal, 65, 85}}}, 1},
-        {"Ripplefin", Type::Water, 54, 60, 48, 68, 90,
-         {tackle, {1, {"Splash Jet", Type::Water, 45, 95}}, {10, {"Riptide", Type::Water, 60, 90}},
-          {13, {"Fin Slash", Type::Normal, 60, 95}}}, 1},
-        {"Mossback", Type::Grass, 70, 52, 70, 28, 90,
-         {tackle, {1, {"Leaf Dart", Type::Grass, 45, 95}}, {10, {"Vine Crush", Type::Grass, 60, 90}},
-          {13, {"Shell Bash", Type::Normal, 65, 85}}}, 1},
-        {"Glimmoth", Type::Normal, 50, 58, 46, 72, 85,
-         {tackle, {1, {"Gust", Type::Normal, 50, 95}}, {10, {"Dazzle", Type::Normal, 75, 70}}}, 1},
+        {"Magmole", Type::Fire, 58, 66, 58, 38, 90, magmole, 1, "Volcanox", 22},
+        {"Ripplefin", Type::Water, 54, 60, 48, 68, 90, ripplefin, 1, "Tidalisk", 22},
+        {"Mossback", Type::Grass, 70, 52, 70, 28, 90, mossback, 1, "Elderback", 22},
+        {"Glimmoth", Type::Normal, 50, 58, 46, 72, 85, glimmoth, 1, "Lunamoth", 20},
         // Evolved forms
         {"Pyrehound", Type::Fire, 62, 76, 58, 80, 120,
          plus(cinderpup, {{16, {"Inferno Fang", Type::Fire, 80, 90}}}), 2},
@@ -59,6 +77,27 @@ const std::vector<Species>& allSpecies() {
          plus(thornling, {{16, {"Thorn Charge", Type::Grass, 80, 90}}}), 2},
         {"Stormowl", Type::Normal, 60, 66, 56, 80, 110,
          plus(fluffowl, {{14, {"Gale Dive", Type::Normal, 80, 90}}}), 2},
+        {"Volcanox", Type::Fire, 80, 88, 78, 50, 160,
+         plus(magmole, {{22, {"Eruption", Type::Fire, 90, 85}}}), 4},
+        {"Tidalisk", Type::Water, 74, 80, 66, 90, 160,
+         plus(ripplefin, {{22, {"Whirlpool", Type::Water, 85, 90}}}), 4},
+        {"Elderback", Type::Grass, 96, 72, 94, 36, 160,
+         plus(mossback, {{22, {"Ancient Root", Type::Grass, 85, 90}}}), 4},
+        {"Lunamoth", Type::Normal, 68, 78, 62, 94, 150,
+         plus(glimmoth, {{20, {"Moonbeam", Type::Normal, 85, 90}}}), 4},
+        // Found on Cragtop Mountain
+        {"Pebblit", Type::Rock, 56, 60, 80, 30, 105, pebblit, 3, "Bouldergon", 24},
+        {"Skyrill", Type::Normal, 58, 68, 52, 90, 110,
+         {tackle, {1, {"Gust", Type::Normal, 50, 95}}, {15, {"Wing Slap", Type::Normal, 60, 90}},
+          {20, {"Gale Dive", Type::Normal, 80, 90}}}, 3},
+        {"Icicub", Type::Water, 70, 68, 62, 58, 110,
+         {tackle, {1, {"Splash Jet", Type::Water, 45, 95}}, {15, {"Icicle Jab", Type::Water, 65, 95}},
+          {20, {"Body Slam", Type::Normal, 65, 85}}}, 3},
+        {"Emberwing", Type::Fire, 62, 80, 54, 82, 120,
+         {tackle, {1, {"Ember", Type::Fire, 45, 95}}, {15, {"Wing Slap", Type::Normal, 60, 90}},
+          {19, {"Fire Dive", Type::Fire, 80, 85}}}, 3},
+        {"Bouldergon", Type::Rock, 80, 86, 106, 42, 165,
+         plus(pebblit, {{24, {"Mountain Crash", Type::Rock, 95, 80}}}), 5},
     };
     return species;
 }

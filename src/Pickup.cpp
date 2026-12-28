@@ -14,6 +14,11 @@ const std::vector<PickupInfo>& allPickups() {
         {"woods-lakeside", "woods", QPoint(27, 8), {2, 2}},
         {"woods-southwest", "woods", QPoint(1, 18), {4, 0}},
         {"woods-southeast", "woods", QPoint(28, 18), {5, 3}},
+        {"mountain-northeast", "mountain", QPoint(26, 1), {0, 4}},
+        {"mountain-west", "mountain", QPoint(1, 10), {4, 1}},
+        {"mountain-east", "mountain", QPoint(26, 16), {0, 5}},
+        {"mountain-southwest", "mountain", QPoint(1, 18), {5, 2}},
+        {"mountain-southeast", "mountain", QPoint(26, 22), {6, 5}},
     };
     return pickups;
 }

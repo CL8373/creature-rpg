@@ -202,19 +202,14 @@ void Game::onEnteredTile() {
     if (takePickup(t))
         return;
 
-    switch (m_map->tileAt(t.x(), t.y())) {
-    case Tile::TallGrass:
+    if (m_map->hasWildCreatures(t.x(), t.y())) {
         if (std::uniform_int_distribution<int>(1, 100)(m_rng) <= kEncounterPercent)
             startWildBattle();
-        break;
-    case Tile::HealPad:
+    } else if (m_map->tileAt(t.x(), t.y()) == Tile::HealPad) {
         m_sounds->play(Sound::HealPad);
         healParty();
         m_respawn = {m_mapInfo->id, t};
         saveGame();
-        break;
-    default:
-        break;
     }
 }
 
@@ -239,6 +234,7 @@ void Game::startTrainerBattle(Npc* npc) {
 void Game::showBattle(BattleScene* battle) {
     clearInput();
     m_battle = battle;
+    m_battle->setMountain(m_mapInfo->mountain);
     m_sounds->play(Sound::Encounter);
     connect(m_battle, &BattleScene::playSound, m_sounds, &SoundPlayer::play);
     connect(m_battle, &BattleScene::finished, this, &Game::endBattle);

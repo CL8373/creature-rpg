@@ -8,6 +8,7 @@ QColor typeColor(Type type) {
     case Type::Fire:   return QColor(232, 112, 56);
     case Type::Water:  return QColor(80, 144, 224);
     case Type::Grass:  return QColor(88, 176, 80);
+    case Type::Rock:   return QColor(124, 128, 148);
     case Type::Normal: break;
     }
     return QColor(176, 152, 128);
@@ -18,6 +19,7 @@ QString typeName(Type type) {
     case Type::Fire:   return "FIRE";
     case Type::Water:  return "WATER";
     case Type::Grass:  return "GRASS";
+    case Type::Rock:   return "ROCK";
     case Type::Normal: break;
     }
     return "NORMAL";
@@ -36,6 +38,7 @@ static QColor woodsColor(Type type) {
     case Type::Fire:   return QColor(176, 68, 64);
     case Type::Water:  return QColor(56, 168, 168);
     case Type::Grass:  return QColor(124, 140, 68);
+    case Type::Rock:
     case Type::Normal: break;
     }
     return QColor(160, 132, 196);
@@ -64,15 +67,60 @@ static void drawWoodsFeatures(QPainter* p, Type type) {
         p->drawPolygon(QPolygonF({{17, 11}, {13, -2}, {20, 10}}));
         p->drawPolygon(QPolygonF({{31, 11}, {35, -2}, {28, 10}}));
         break;
+    case Type::Rock: // none in the woods
+        break;
+    }
+}
+
+// The third look, used by creatures from the mountain.
+static QColor mountainColor(Type type) {
+    switch (type) {
+    case Type::Fire:   return QColor(240, 160, 56);
+    case Type::Water:  return QColor(144, 200, 228);
+    case Type::Normal: return QColor(136, 152, 208);
+    case Type::Grass:
+    case Type::Rock:   break;
+    }
+    return typeColor(type);
+}
+
+static void drawMountainFeatures(QPainter* p, Type type) {
+    switch (type) {
+    case Type::Fire: // pointed wings and a flame
+        p->drawPolygon(QPolygonF({{9, 24}, {-8, 4}, {-4, 34}, {9, 34}}));
+        p->drawPolygon(QPolygonF({{39, 24}, {56, 4}, {52, 34}, {39, 34}}));
+        p->drawPolygon(QPolygonF({{16, 12}, {20, 0}, {24, 6}, {29, -3}, {32, 12}}));
+        break;
+    case Type::Water: // round ears and an ice shard
+        p->drawEllipse(QRectF(5, 2, 13, 13));
+        p->drawEllipse(QRectF(30, 2, 13, 13));
+        p->drawPolygon(QPolygonF({{20, 10}, {24, -4}, {28, 10}}));
+        break;
+    case Type::Normal: // swept-back feathers
+        p->drawPolygon(QPolygonF({{10, 18}, {-7, 10}, {-2, 20}, {-7, 24}, {0, 30}, {10, 32}}));
+        p->drawPolygon(QPolygonF({{38, 18}, {55, 10}, {50, 20}, {55, 24}, {48, 30}, {38, 32}}));
+        p->drawPolygon(QPolygonF({{19, 11}, {14, -2}, {25, 5}, {34, -3}, {30, 12}}));
+        break;
+    case Type::Rock: // jagged boulders
+        p->drawPolygon(QPolygonF({{1, 40}, {-2, 24}, {6, 10}, {16, 4}, {20, 40}}));
+        p->drawPolygon(QPolygonF({{47, 40}, {50, 24}, {42, 10}, {32, 4}, {28, 40}}));
+        p->drawPolygon(QPolygonF({{14, 12}, {19, 1}, {29, 1}, {34, 12}}));
+        break;
+    case Type::Grass: // none on the mountain
+        break;
     }
 }
 
 void drawCreature(QPainter* p, const Species& species, QPointF topLeft, bool fromBehind) {
-    const bool woods = species.look == 1;
-    const bool evolved = species.look == 2; // the features of both other looks
-    const QColor body = woods   ? woodsColor(species.type)
-                      : evolved ? typeColor(species.type).darker(118)
-                                : typeColor(species.type);
+    // Looks: 0 meadow, 1 woods, 3 mountain; and evolved: 2 meadow, 4 woods, 5 mountain.
+    const int look = species.look;
+    const bool evolved = look == 2 || look == 4 || look == 5;
+    const bool mountain = look == 3 || look == 5;
+    QColor body = mountain                 ? mountainColor(species.type)
+                : look == 1 || look == 4 ? woodsColor(species.type)
+                                           : typeColor(species.type);
+    if (evolved)
+        body = body.darker(118);
     p->save();
     p->translate(topLeft);
     p->setPen(Qt::NoPen);
@@ -80,9 +128,13 @@ void drawCreature(QPainter* p, const Species& species, QPointF topLeft, bool fro
     p->drawEllipse(QRectF(2, 40, 44, 9));
 
     p->setBrush(body.darker(125));
-    if (woods || evolved)
+    if (mountain)
+        drawMountainFeatures(p, species.type);
+    else if (look != 0)
         drawWoodsFeatures(p, species.type);
-    if (!woods) switch (species.type) {
+    if (look == 0 || (evolved && !mountain)) switch (species.type) {
+    case Type::Rock: // only on the mountain
+        break;
     case Type::Fire: // pointed ears
         p->drawPolygon(QPolygonF({{9, 20}, {11, 1}, {23, 12}}));
         p->drawPolygon(QPolygonF({{39, 20}, {37, 1}, {25, 12}}));

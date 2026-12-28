@@ -113,9 +113,16 @@ void BattleScene::tick(double dt) {
 void BattleScene::drawForeground(QPainter* p, const QRectF&) {
     p->setRenderHint(QPainter::Antialiasing);
     p->fillRect(QRectF(0, 0, Width, Height), QColor(176, 224, 240));
-    p->fillRect(QRectF(0, 52, Width, 62), QColor(136, 208, 112));
+    if (m_mountain) { // distant peaks
+        p->setPen(Qt::NoPen);
+        p->setBrush(QColor(152, 168, 192));
+        p->drawPolygon(QPolygonF({{-10, 52}, {40, 14}, {90, 52}}));
+        p->drawPolygon(QPolygonF({{70, 52}, {130, 4}, {190, 52}}));
+        p->drawPolygon(QPolygonF({{170, 52}, {215, 20}, {260, 52}}));
+    }
+    p->fillRect(QRectF(0, 52, Width, 62), m_mountain ? QColor(196, 172, 140) : QColor(136, 208, 112));
     p->setPen(Qt::NoPen);
-    p->setBrush(QColor(104, 176, 88));
+    p->setBrush(m_mountain ? QColor(164, 138, 108) : QColor(104, 176, 88));
     p->drawEllipse(QRectF(142, 50, 84, 22));
     p->drawEllipse(QRectF(6, 96, 94, 26));
 
