@@ -52,6 +52,8 @@ private:
     void clearInput();
     void showBanner(const QString& text);
     void toggleSound();
+    void toggleMusic();
+    void updateMusic(); // picks the tune for what is on screen
     void startWildBattle();
     void startTrainerBattle(Npc* npc);
     void showBattle(BattleScene* battle);

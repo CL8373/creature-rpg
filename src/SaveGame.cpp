@@ -54,6 +54,7 @@ bool writeSave(const QString& path, const SaveData& data) {
                            {"seen", QJsonArray::fromStringList(data.seen)},
                            {"caught", QJsonArray::fromStringList(data.caught)},
                            {"muted", data.muted},
+                           {"musicMuted", data.musicMuted},
                            {"beatenTrainers", QJsonArray::fromStringList(data.beatenTrainers)},
                            {"orbs", data.bag.orbs},
                            {"potions", data.bag.potions},
@@ -86,6 +87,7 @@ std::optional<SaveData> readSave(const QString& path) {
     data.bag.orbs = qBound(0, root["orbs"].toInt(data.bag.orbs), 999);
     data.bag.potions = qBound(0, root["potions"].toInt(data.bag.potions), 999);
     data.muted = root["muted"].toBool();
+    data.musicMuted = root["musicMuted"].toBool();
     // Lists that are missing in older saves come out empty.
     data.collected = toStrings(root["collected"].toArray());
     data.beatenTrainers = toStrings(root["beatenTrainers"].toArray());

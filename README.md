@@ -34,7 +34,7 @@ In the overworld: Enter, Space or Z talks to the person you are facing. P (or En
 
 L opens the creature log, which tracks what you have seen and caught. B on a heal pad opens storage, to move creatures in and out of your party.
 
-M turns sound on or off anywhere.
+M turns all sound on or off anywhere, and N just the music.
 
 ## Playing
 
@@ -61,7 +61,8 @@ M turns sound on or off anywhere.
 | `src/World.*` | The maps, their wild creatures, and the exits between them |
 | `src/Npc.*` | Characters and trainers: where they stand, what they say, their creatures |
 | `src/Sound.*` | Sound effects, generated in code (plain C++) |
-| `src/SoundPlayer.*` | Plays the sound effects |
+| `src/Music.*` | Background music, written as notes and chords (plain C++) |
+| `src/SoundPlayer.*` | Plays the sound effects and music |
 | `src/Bag.h` | Items the player carries |
 | `src/Pickup.*` | Items lying on the map |
 | `src/Person.*` | Directions and drawing people |
@@ -76,10 +77,10 @@ M turns sound on or off anywhere.
 | `src/PartyScene.*` | Party screen: details and reordering |
 | `src/CreatureArt.*` | Drawing helpers shared by the battle and party screens |
 | `src/SaveGame.*` | Reading and writing the save file (JSON) |
-| `tests/` | Tests for the battle rules, save files, maps, and sounds |
+| `tests/` | Tests for the battle rules, save files, maps, sounds, and music |
 
 ## Next steps
 
 1. Replace the placeholder drawing with sprite sheets (`QPixmap` and source rects).
 2. Load maps exported from the Tiled editor as JSON instead of the hand-written ones in `World.cpp`.
-3. Add background music.
+3. Package a version that runs on Windows without installing Qt.

@@ -25,7 +25,8 @@ const std::vector<MapInfo>& allMaps() {
              {QRect(0, 0, 16, 15), 2, 4, common},
              {QRect(16, 0, 9, 15), 5, 7, common},
          },
-         {{QPoint(17, 14), "woods", QPoint(14, 1)}}},
+         {{QPoint(17, 14), "woods", QPoint(14, 1)}},
+         Track::Meadow},
 
         {"woods", "Whispering Woods", QPoint(14, 1),
          {
@@ -55,7 +56,8 @@ const std::vector<MapInfo>& allMaps() {
              {QRect(8, 13, 9, 6), 10, 12, {"Glimmoth", "Mossback", "Magmole", "Ripplefin"}},
              {QRect(22, 12, 8, 7), 12, 14, {"Magmole", "Ripplefin", "Mossback", "Glimmoth"}},
          },
-         {{QPoint(14, 0), "meadow", QPoint(17, 13)}, {QPoint(22, 19), "mountain", QPoint(14, 1)}}},
+         {{QPoint(14, 0), "meadow", QPoint(17, 13)}, {QPoint(22, 19), "mountain", QPoint(14, 1)}},
+         Track::Woods},
 
         {"mountain", "Cragtop Mountain", QPoint(14, 1),
          {
@@ -91,6 +93,7 @@ const std::vector<MapInfo>& allMaps() {
              {QRect(0, 17, 28, 7), 21, 23, {"Emberwing", "Icicub", "Skyrill", "Bouldergon"}},
          },
          {{QPoint(14, 0), "woods", QPoint(22, 18)}},
+         Track::Mountain,
          true},
     };
     return maps;

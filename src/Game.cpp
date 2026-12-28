@@ -66,6 +66,10 @@ void Game::keyPressEvent(QKeyEvent* event) {
         toggleSound();
         return;
     }
+    if (key == Qt::Key_N) {
+        toggleMusic();
+        return;
+    }
     if (m_title) {
         m_title->handleKey(key);
         return;
@@ -148,6 +152,26 @@ void Game::toggleSound() {
     saveGame();
 }
 
+void Game::toggleMusic() {
+    m_sounds->setMusicMuted(!m_sounds->musicMuted());
+    showBanner(m_sounds->musicMuted() ? "Music off" : "Music on");
+    m_sounds->play(Sound::Confirm);
+    saveGame();
+}
+
+void Game::updateMusic() {
+    Track track = m_mapInfo->music;
+    if (m_title)
+        track = Track::Title;
+    else if (m_battle && m_opponent)
+        track = m_opponent->info().champion ? Track::ChampionBattle : Track::TrainerBattle;
+    else if (m_battle)
+        track = Track::WildBattle;
+    else if (dynamic_cast<EndingScene*>(m_menu))
+        track = Track::Ending;
+    m_sounds->playMusic(track);
+}
+
 void Game::tick() {
     const double dt = m_clock.restart() / 1000.0;
 
@@ -209,6 +233,7 @@ void Game::onEnteredTile() {
         if (exit.tile == t) {
             m_sounds->play(Sound::Travel);
             enterMap({exit.toMap, exit.toTile}, m_player->facing());
+            updateMusic();
             saveGame();
             return;
         }
@@ -258,9 +283,14 @@ void Game::showBattle(BattleScene* battle) {
     m_battle = battle;
     m_battle->setMountain(m_mapInfo->mountain);
     m_sounds->play(Sound::Encounter);
-    connect(m_battle, &BattleScene::playSound, m_sounds, &SoundPlayer::play);
+    connect(m_battle, &BattleScene::playSound, this, [this](Sound sound) {
+        if (sound == Sound::Victory || sound == Sound::Defeat)
+            m_sounds->playMusic(Track::None); // let the closing tune be heard
+        m_sounds->play(sound);
+    });
     connect(m_battle, &BattleScene::finished, this, &Game::endBattle);
     setScene(m_battle);
+    updateMusic();
 }
 
 void Game::endBattle() {
@@ -292,6 +322,7 @@ void Game::endBattle() {
                 showEnding();
         });
     }
+    updateMusic();
     saveGame();
 }
 
@@ -455,6 +486,7 @@ void Game::openMenu(MenuScene* menu) {
     connect(m_menu, &MenuScene::playSound, m_sounds, &SoundPlayer::play);
     connect(m_menu, &MenuScene::finished, this, &Game::closeMenu);
     setScene(m_menu);
+    updateMusic();
 }
 
 void Game::closeMenu() {
@@ -463,6 +495,7 @@ void Game::closeMenu() {
     setScene(m_scene);
     m_menu->deleteLater(); // it is still emitting finished()
     m_menu = nullptr;
+    updateMusic();
     updateCamera();
     saveGame();
 }
@@ -470,7 +503,6 @@ void Game::closeMenu() {
 void Game::showEnding() {
     recordCreatures();
     openMenu(new EndingScene(m_party, int(m_caught.size()), int(m_beatenTrainers.size()), this));
-    m_sounds->play(Sound::Victory);
 }
 
 void Game::recordCreatures() {
@@ -504,6 +536,7 @@ void Game::openTitle() {
     connect(m_title, &TitleScene::continueChosen, this, &Game::closeTitle);
     connect(m_title, &TitleScene::newGameChosen, this, &Game::startNewGame);
     setScene(m_title);
+    updateMusic();
 }
 
 void Game::closeTitle() {
@@ -511,6 +544,7 @@ void Game::closeTitle() {
     setScene(m_scene);
     m_title->deleteLater(); // it is still emitting a signal
     m_title = nullptr;
+    updateMusic();
     showBanner(m_mapInfo->name);
     updateCamera();
 }
@@ -531,8 +565,8 @@ void Game::startNewGame(const Species& starter) {
     m_caught.clear();
     m_respawn = {};
 
-    closeTitle();
     enterMap({}, Direction::Down);
+    closeTitle();
     const QString name = QString::fromStdString(starter.name);
     say({QString("%1 is excited to travel with you!").arg(name),
          "Look for wild creatures in tall grass, and ask people for tips.",
@@ -566,6 +600,7 @@ void Game::loadGame() {
     m_collected = save->collected;
     m_respawn = save->respawn;
     m_sounds->setMuted(save->muted);
+    m_sounds->setMusicMuted(save->musicMuted);
     m_storage = save->storage;
     m_seen = save->seen;
     m_caught = save->caught;
@@ -591,7 +626,7 @@ void Game::saveGame() {
     recordCreatures();
     if (!writeSave(m_savePath, {m_party, {m_mapInfo->id, m_player->tile()}, m_beatenTrainers,
                                 m_bag, m_collected, m_respawn, m_sounds->muted(),
-                                m_storage, m_seen, m_caught}))
+                                m_sounds->musicMuted(), m_storage, m_seen, m_caught}))
         setWindowTitle("Creature RPG - could not save!");
 }
 

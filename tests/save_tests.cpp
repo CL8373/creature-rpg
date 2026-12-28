@@ -20,10 +20,10 @@ int main() {
         a.takeDamage(4);
         b.takeDamage(999);
         CHECK(writeSave(path, {{a, b}, {"woods", QPoint(3, 4)}, {"mika"}, {7, 0}, {"northeast"},
-                               {"meadow", QPoint(10, 5)}, true, {b, a, b}, {"Puddlet"}, {"Fluffowl"}}));
+                               {"meadow", QPoint(10, 5)}, true, true, {b, a, b}, {"Puddlet"}, {"Fluffowl"}}));
         const auto s = readSave(path);
         CHECK(s && s->party.size() == 2 && s->place.tile == QPoint(3, 4));
-        CHECK(s && s->place.map == "woods" && s->muted);
+        CHECK(s && s->place.map == "woods" && s->muted && s->musicMuted);
         CHECK(s && s->storage.size() == 3 && s->storage[1].name() == a.name());
         CHECK(s && s->seen == QStringList{"Puddlet"} && s->caught == QStringList{"Fluffowl"});
         CHECK(s && s->respawn.map == "meadow" && s->respawn.tile == QPoint(10, 5));
@@ -57,7 +57,7 @@ int main() {
         CHECK(!load(wrap(one).replace("\"version\":1", "\"version\":99")));
         const auto s = load(wrap(one)); // has no trainers or items, like older saves
         CHECK(s && s->beatenTrainers.isEmpty() && s->collected.isEmpty());
-        CHECK(s && s->place.map == "meadow" && s->respawn.map.isEmpty() && !s->muted);
+        CHECK(s && s->place.map == "meadow" && s->respawn.map.isEmpty() && !s->muted && !s->musicMuted);
         CHECK(s && s->storage.empty() && s->seen.isEmpty() && s->caught.isEmpty());
         CHECK(s && s->bag.orbs == Bag{}.orbs && s->bag.potions == Bag{}.potions);
         CHECK(s && s->party[0].level() == 5 && s->party[0].hp() == s->party[0].maxHp());

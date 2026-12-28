@@ -23,6 +23,8 @@ add_executable(CreatureRPG
     src/World.cpp
     src/Sound.h
     src/Sound.cpp
+    src/Music.h
+    src/Music.cpp
     src/SoundPlayer.h
     src/SoundPlayer.cpp
     src/Bag.h
@@ -91,3 +93,9 @@ add_executable(SoundTests tests/sound_tests.cpp src/Sound.cpp)
 target_include_directories(SoundTests PRIVATE src)
 target_link_options(SoundTests PRIVATE $<$<BOOL:${MINGW}>:-static>)
 add_test(NAME SoundTests COMMAND SoundTests)
+
+# Music tests (plain C++, no Qt; plays nothing).
+add_executable(MusicTests tests/music_tests.cpp src/Music.cpp)
+target_include_directories(MusicTests PRIVATE src)
+target_link_options(MusicTests PRIVATE $<$<BOOL:${MINGW}>:-static>)
+add_test(NAME MusicTests COMMAND MusicTests)

@@ -21,6 +21,7 @@ struct SaveData {
     QStringList collected = {};      // PickupInfo ids
     Place respawn = {};              // the last heal pad used
     bool muted = false;
+    bool musicMuted = false;
     Party storage = {};
     QStringList seen = {};           // species names, for the log
     QStringList caught = {};

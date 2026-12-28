@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Music.h"
+
 #include <QPoint>
 #include <QRect>
 #include <QString>
@@ -27,6 +29,7 @@ struct MapInfo {
     QStringList rows; // see TileMap for the legend
     std::vector<EncounterZone> zones; // the first one containing the player is used
     std::vector<Exit> exits;
+    Track music = Track::None;
     bool mountain = false; // rocky battle background
 };
 

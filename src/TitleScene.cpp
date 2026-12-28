@@ -143,7 +143,7 @@ void TitleScene::drawForeground(QPainter* p, const QRectF&) {
     drawOption(p, QRectF(20, y, W - 40, 17), "New Game", m_cursor == index);
     p->setPen(QColor(40, 72, 48));
     p->setFont(pixelFont(8));
-    p->drawText(QRectF(0, 146, W, 12), Qt::AlignCenter, "Arrows: choose   Enter: OK   M: sound");
+    p->drawText(QRectF(0, 146, W, 12), Qt::AlignCenter, "Enter: OK   M: sound on/off   N: music on/off");
 }
 
 void TitleScene::drawStarterChoice(QPainter* p) const {
