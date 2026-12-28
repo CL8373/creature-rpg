@@ -7,6 +7,7 @@
 #include "Player.h"
 #include "SaveGame.h"
 #include "TileMap.h"
+#include "World.h"
 
 #include <QCloseEvent>
 #include <QDateTime>
@@ -18,28 +19,8 @@
 #include <utility>
 
 namespace {
-// A hand-written test map. Replace with a Tiled JSON loader in milestone 2.
-const QStringList kStarterMap = {
-    "TTTTTTTTTTTTTTTTTTTTTTTTT",
-    "T.......=...............T",
-    "T.\"\"\"\"..=......~~~~.....T",
-    "T.\"\"\"\"..=......~~~~.....T",
-    "T.\"\"\"\"..=......~~~~.....T",
-    "T.......=.+.............T",
-    "T..T....==========......T",
-    "T..T.............=......T",
-    "T................=..\"\"\"\"T",
-    "T....TTT.........=..\"\"\"\"T",
-    "T....TTT.........=..\"\"\"\"T",
-    "T................=......T",
-    "T~~~~............=......T",
-    "T~~~~............=......T",
-    "TTTTTTTTTTTTTTTTTTTTTTTTT",
-};
-
-const QPoint kStartTile(8, 5);
 constexpr int kEncounterPercent = 10; // per step in tall grass
-constexpr int kEastSideX = 16;        // grass from here on has tougher creatures
+constexpr double kBannerSeconds = 2.5;
 } // namespace
 
 Game::Game(const QString& savePath, QWidget* parent)
@@ -50,20 +31,7 @@ Game::Game(const QString& savePath, QWidget* parent)
     m_scene = new QGraphicsScene(this);
     setScene(m_scene);
 
-    m_map = new TileMap(kStarterMap);
-    m_scene->addItem(m_map);
-    m_scene->setSceneRect(m_map->boundingRect());
-
-    for (const NpcInfo& info : allNpcs()) {
-        m_npcs.append(new Npc(info));
-        m_scene->addItem(m_npcs.last());
-        m_map->addObstacle(info.tile);
-    }
-
-    m_player = new Player(m_map, kStartTile);
-    m_scene->addItem(m_player);
     loadGame();
-    addPickups();
 
     // Pixel-art view setup: integer scale, no scrollbars, no smoothing.
     scale(Scale, Scale);
@@ -148,6 +116,11 @@ void Game::tick() {
     if (m_partyScene || !m_dialog.isEmpty())
         return;
 
+    if (m_bannerTime > 0) {
+        m_bannerTime -= dt;
+        viewport()->update();
+    }
+
     handleInput();
     if (m_player->step(dt))
         onEnteredTile();
@@ -175,6 +148,14 @@ void Game::handleInput() {
 void Game::onEnteredTile() {
     const QPoint t = m_player->tile();
 
+    for (const Exit& exit : m_mapInfo->exits) {
+        if (exit.tile == t) {
+            enterMap({exit.toMap, exit.toTile}, m_player->facing());
+            saveGame();
+            return;
+        }
+    }
+
     if (Npc* trainer = trainerWatching(t)) {
         trainer->setAlert(true);
         talkTo(trainer);
@@ -191,6 +172,7 @@ void Game::onEnteredTile() {
         break;
     case Tile::HealPad:
         healParty();
+        m_respawn = {m_mapInfo->id, t};
         saveGame();
         break;
     default:
@@ -199,12 +181,15 @@ void Game::onEnteredTile() {
 }
 
 void Game::startWildBattle() {
-    const bool east = m_player->tile().x() >= kEastSideX;
-    const auto& species = allSpecies();
-    const auto pick = std::uniform_int_distribution<std::size_t>(0, species.size() - 1)(m_rng);
-    const int level = std::uniform_int_distribution<int>(east ? 5 : 2, east ? 7 : 4)(m_rng);
-
-    showBattle(new BattleScene(m_party, m_bag, Creature(species[pick], level), m_rng, this));
+    for (const EncounterZone& zone : m_mapInfo->zones) {
+        if (!zone.area.contains(m_player->tile()))
+            continue;
+        const auto pick = std::uniform_int_distribution<int>(0, int(zone.species.size()) - 1)(m_rng);
+        const int level = std::uniform_int_distribution<int>(zone.minLevel, zone.maxLevel)(m_rng);
+        if (const Species* species = findSpecies(zone.species[pick].toStdString()))
+            showBattle(new BattleScene(m_party, m_bag, Creature(*species, level), m_rng, this));
+        return;
+    }
 }
 
 void Game::startTrainerBattle(Npc* npc) {
@@ -222,30 +207,28 @@ void Game::showBattle(BattleScene* battle) {
 
 void Game::endBattle() {
     const Battle::Outcome outcome = m_battle->outcome();
-    if (outcome == Battle::Outcome::Lost) {
-        healParty();
-        m_player->placeAt(kStartTile);
-    }
     clearInput();
     setScene(m_scene);
     m_battle->deleteLater(); // it is still emitting finished()
     m_battle = nullptr;
     updateCamera();
 
-    if (Npc* trainer = m_opponent) {
-        m_opponent = nullptr;
-        if (outcome == Battle::Outcome::Won) {
-            m_beatenTrainers.append(trainer->info().id);
-            QStringList lines = trainer->info().defeated;
-            const Bag& reward = trainer->info().reward;
-            if (!reward.empty()) {
-                m_bag.add(reward);
-                lines << QString("%1 gave you %2!").arg(trainer->info().name, describeItems(reward));
-            }
-            say(lines, [trainer] { trainer->face(trainer->info().facing); });
-        } else {
-            trainer->face(trainer->info().facing);
+    Npc* trainer = std::exchange(m_opponent, nullptr);
+    if (outcome == Battle::Outcome::Lost) {
+        healParty();
+        enterMap(m_respawn, Direction::Down); // rebuilds the map, trainer included
+    } else if (trainer) {
+        m_beatenTrainers.append(trainer->info().id);
+        QStringList lines = trainer->info().defeated;
+        const Bag& reward = trainer->info().reward;
+        if (!reward.empty()) {
+            m_bag.add(reward);
+            lines << QString("%1 gave you %2!").arg(trainer->info().name, describeItems(reward));
         }
+        say(lines, [this, trainer] {
+            trainer->face(trainer->info().facing);
+            stepAside(trainer, m_player->tile());
+        });
     }
     saveGame();
 }
@@ -269,7 +252,7 @@ bool Game::talkToFacing() {
         return false;
     const QPoint target = m_player->tile() + directionOffset(m_player->facing());
     for (Npc* npc : m_npcs) {
-        if (npc->info().tile == target) {
+        if (npc->tile() == target) {
             npc->face(opposite(m_player->facing()));
             talkTo(npc);
             return true;
@@ -296,7 +279,7 @@ Npc* Game::trainerWatching(QPoint tile) const {
         const NpcInfo& info = npc->info();
         if (!info.isTrainer() || m_beatenTrainers.contains(info.id))
             continue;
-        QPoint seen = info.tile;
+        QPoint seen = npc->tile();
         for (int i = 0; i < info.sight; ++i) {
             seen += directionOffset(info.facing);
             if (!m_map->isWalkable(seen.x(), seen.y()))
@@ -310,21 +293,70 @@ Npc* Game::trainerWatching(QPoint tile) const {
 
 void Game::drawForeground(QPainter* painter, const QRectF& rect) {
     QGraphicsView::drawForeground(painter, rect); // battle and party screens
-    if (m_dialog.isEmpty() || scene() != m_scene)
+    if (scene() != m_scene)
         return;
     painter->save();
     painter->translate(mapToScene(QPoint(0, 0)));
     painter->setRenderHint(QPainter::Antialiasing);
-    drawMessageBox(painter, m_dialog.first());
+    if (m_bannerTime > 0) {
+        painter->setPen(QPen(QColor(64, 72, 80), 1));
+        painter->setBrush(QColor(250, 248, 232));
+        painter->drawRoundedRect(QRectF(3, 4, 106, 18), 3, 3);
+        painter->setFont(pixelFont(11));
+        painter->drawText(QRectF(3, 4, 106, 18), Qt::AlignCenter, m_mapInfo->name);
+    }
+    if (!m_dialog.isEmpty())
+        drawMessageBox(painter, m_dialog.first());
     painter->restore();
 }
 
-void Game::addPickups() {
-    for (const PickupInfo& info : allPickups()) {
-        if (m_collected.contains(info.id))
+void Game::enterMap(const Place& place, Direction facing) {
+    const MapInfo* info = findMap(place.map);
+    const QPoint wanted = info ? place.tile : QPoint(-1, -1);
+    m_mapInfo = info ? info : &allMaps().front();
+
+    // Rebuild the overworld from scratch: this deletes the old map and people.
+    m_npcs.clear();
+    m_pickups.clear();
+    m_scene->clear();
+
+    m_map = new TileMap(m_mapInfo->rows);
+    m_scene->addItem(m_map);
+    m_scene->setSceneRect(m_map->boundingRect());
+
+    for (const NpcInfo& npcInfo : allNpcs()) {
+        if (npcInfo.map != m_mapInfo->id)
             continue;
-        m_pickups.append(new Pickup(info));
+        Npc* npc = new Npc(npcInfo);
+        m_npcs.append(npc);
+        m_scene->addItem(npc);
+        m_map->addObstacle(npcInfo.tile);
+        if (m_beatenTrainers.contains(npcInfo.id))
+            stepAside(npc, wanted);
+    }
+    for (const PickupInfo& pickup : allPickups()) {
+        if (pickup.map != m_mapInfo->id || m_collected.contains(pickup.id))
+            continue;
+        m_pickups.append(new Pickup(pickup));
         m_scene->addItem(m_pickups.last());
+    }
+
+    m_player = new Player(m_map, m_map->isWalkable(wanted.x(), wanted.y()) ? wanted
+                                                                          : m_mapInfo->entry);
+    m_player->face(facing);
+    m_scene->addItem(m_player);
+    m_bannerTime = kBannerSeconds;
+    updateCamera();
+}
+
+void Game::stepAside(Npc* npc, QPoint playerTile) {
+    for (const QPoint& tile : npc->info().stepAside) {
+        if (tile == playerTile)
+            continue;
+        m_map->removeObstacle(npc->tile());
+        npc->moveTo(tile);
+        m_map->addObstacle(tile);
+        return;
     }
 }
 
@@ -360,8 +392,9 @@ void Game::closeParty() {
 }
 
 void Game::loadGame() {
+    enterMap({}, Direction::Down); // a new game, unless there is a save
     if (!QFile::exists(m_savePath))
-        return; // new game
+        return;
 
     const auto save = readSave(m_savePath);
     if (!save) {
@@ -381,22 +414,21 @@ void Game::loadGame() {
     m_beatenTrainers = save->beatenTrainers;
     m_bag = save->bag;
     m_collected = save->collected;
-    if (m_map->isWalkable(save->tile.x(), save->tile.y()))
-        m_player->placeAt(save->tile);
+    m_respawn = save->respawn;
 
     // The game was closed as the last creature fainted: finish that loss.
     const bool anyHealthy = std::any_of(m_party.begin(), m_party.end(),
                                         [](const Creature& c) { return !c.fainted(); });
-    if (!anyHealthy) {
+    if (!anyHealthy)
         healParty();
-        m_player->placeAt(kStartTile);
-    }
+    enterMap(anyHealthy ? save->place : m_respawn, Direction::Down);
 }
 
 void Game::saveGame() {
     if (m_savePath.isEmpty())
         return;
-    if (!writeSave(m_savePath, {m_party, m_player->tile(), m_beatenTrainers, m_bag, m_collected}))
+    if (!writeSave(m_savePath, {m_party, {m_mapInfo->id, m_player->tile()}, m_beatenTrainers,
+                                m_bag, m_collected, m_respawn}))
         setWindowTitle("Creature RPG - could not save!");
 }
 

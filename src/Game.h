@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Battle.h"
+#include "Person.h"
+#include "SaveGame.h"
 
 #include <QElapsedTimer>
 #include <QGraphicsView>
@@ -19,11 +21,12 @@ class Npc;
 class Pickup;
 class TileMap;
 class Player;
+struct MapInfo;
 
 // Owns the overworld scene, the party, the game loop and input. Switches to
 // a BattleScene during wild encounters and a PartyScene for the party menu.
-// Loads the save file on start; saves after battles, healing, visiting the
-// party screen, and on close.
+// Loads the save file on start; saves after battles, healing, changing maps,
+// visiting the party screen, and on close.
 class Game : public QGraphicsView {
     Q_OBJECT
 public:
@@ -49,7 +52,8 @@ private:
     void showBattle(BattleScene* battle);
     void endBattle();
     void healParty();
-    void addPickups();
+    void enterMap(const Place& place, Direction facing);
+    void stepAside(Npc* npc, QPoint playerTile); // if this one does that
     bool takePickup(QPoint tile);
     void openParty();
     void closeParty();
@@ -62,13 +66,17 @@ private:
     void saveGame();
 
     QGraphicsScene* m_scene;
-    TileMap* m_map;
-    Player* m_player;
+    // The current map. Everything here is replaced by enterMap().
+    const MapInfo* m_mapInfo = nullptr;
+    TileMap* m_map = nullptr;
+    Player* m_player = nullptr;
+    QVector<Npc*> m_npcs;
+    QVector<Pickup*> m_pickups; // still on the map
+    double m_bannerTime = 0;    // seconds left to show the map name
+
     BattleScene* m_battle = nullptr; // set only during a battle
     PartyScene* m_partyScene = nullptr; // set only while it is open
 
-    QVector<Npc*> m_npcs;
-    QVector<Pickup*> m_pickups; // still on the map
     Npc* m_opponent = nullptr; // set only during a trainer battle
     QStringList m_dialog;      // lines still to read; the first is showing
     std::function<void()> m_afterDialog;
@@ -78,6 +86,7 @@ private:
     Bag m_bag;
     QStringList m_beatenTrainers;
     QStringList m_collected; // pickups already taken
+    Place m_respawn;         // where you wake up after losing
     QString m_savePath; // empty if saving is turned off
 
     QTimer m_timer;

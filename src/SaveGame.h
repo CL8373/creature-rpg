@@ -7,13 +7,19 @@
 #include <QStringList>
 #include <optional>
 
+struct Place {
+    QString map; // MapInfo id; empty or unknown means the start of the game
+    QPoint tile;
+};
+
 // What gets written to disk, as JSON.
 struct SaveData {
     Party party;
-    QPoint tile;
+    Place place;
     QStringList beatenTrainers = {}; // NpcInfo ids
     Bag bag = {};
     QStringList collected = {};      // PickupInfo ids
+    Place respawn = {};              // the last heal pad used
 };
 
 bool writeSave(const QString& path, const SaveData& data);

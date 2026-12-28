@@ -23,6 +23,7 @@ struct Species {
     int baseHp, baseAttack, baseDefense, baseSpeed;
     int xpYield;
     std::vector<Move> moves; // at most 4, to fit the battle menu
+    int look = 0;            // which drawing to use; see drawCreature
 };
 
 // Every species in the game. Add new creatures in Creature.cpp.

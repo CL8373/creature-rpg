@@ -20,8 +20,12 @@ bool writeSave(const QString& path, const SaveData& data) {
                                  {"hp", c.hp()}});
     }
     const QJsonObject root{{"version", kSaveVersion},
-                           {"x", data.tile.x()},
-                           {"y", data.tile.y()},
+                           {"map", data.place.map},
+                           {"x", data.place.tile.x()},
+                           {"y", data.place.tile.y()},
+                           {"respawnMap", data.respawn.map},
+                           {"respawnX", data.respawn.tile.x()},
+                           {"respawnY", data.respawn.tile.y()},
                            {"party", party},
                            {"beatenTrainers", QJsonArray::fromStringList(data.beatenTrainers)},
                            {"orbs", data.bag.orbs},
@@ -47,7 +51,10 @@ std::optional<SaveData> readSave(const QString& path) {
         return std::nullopt;
 
     SaveData data;
-    data.tile = QPoint(root["x"].toInt(-1), root["y"].toInt(-1));
+    // Saves from before there were several maps are all from the meadow.
+    data.place = {root["map"].toString("meadow"), QPoint(root["x"].toInt(-1), root["y"].toInt(-1))};
+    data.respawn = {root["respawnMap"].toString(),
+                    QPoint(root["respawnX"].toInt(-1), root["respawnY"].toInt(-1))};
     // Older saves have no items: they get what a new game starts with.
     data.bag.orbs = qBound(0, root["orbs"].toInt(data.bag.orbs), 999);
     data.bag.potions = qBound(0, root["potions"].toInt(data.bag.potions), 999);

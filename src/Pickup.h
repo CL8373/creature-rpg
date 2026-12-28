@@ -10,6 +10,7 @@
 // Items lying on the map, each collected once by walking onto it.
 struct PickupInfo {
     QString id; // stored in save files, so don't change it once released
+    QString map; // MapInfo id
     QPoint tile;
     Bag items;
 };

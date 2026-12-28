@@ -15,13 +15,11 @@ public:
 
     QPoint tile() const { return m_tile; }
     Direction facing() const { return m_facing; }
+    void face(Direction dir) { m_facing = dir; update(); }
     bool isMoving() const { return m_moving; }
 
     // Try to start a step. Returns false if blocked or already moving.
     bool tryMove(Direction dir);
-
-    // Jump straight to a tile, cancelling any step in progress.
-    void placeAt(QPoint tile);
 
     // Advance the walking animation. dt is in seconds.
     // Returns true on the frame the player arrives on a new tile.

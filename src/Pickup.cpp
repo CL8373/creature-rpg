@@ -7,9 +7,13 @@
 const std::vector<PickupInfo>& allPickups() {
     // Keep these out of trainers' sight: being spotted comes first.
     static const std::vector<PickupInfo> pickups = {
-        {"northeast", QPoint(23, 1), {0, 2}},
-        {"southwest", QPoint(1, 11), {3, 0}},
-        {"southeast", QPoint(23, 13), {4, 2}},
+        {"northeast", "meadow", QPoint(23, 1), {0, 2}},
+        {"southwest", "meadow", QPoint(1, 11), {3, 0}},
+        {"southeast", "meadow", QPoint(23, 13), {4, 2}},
+        {"woods-northeast", "woods", QPoint(28, 1), {0, 3}},
+        {"woods-lakeside", "woods", QPoint(27, 8), {2, 2}},
+        {"woods-southwest", "woods", QPoint(1, 18), {4, 0}},
+        {"woods-southeast", "woods", QPoint(28, 18), {5, 3}},
     };
     return pickups;
 }

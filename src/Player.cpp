@@ -26,14 +26,6 @@ bool Player::tryMove(Direction dir) {
     return true;
 }
 
-void Player::placeAt(QPoint tile) {
-    m_tile = m_fromTile = tile;
-    m_moving = false;
-    m_facing = Direction::Down;
-    syncPixelPos();
-    update();
-}
-
 bool Player::step(double dt) {
     if (!m_moving)
         return false;

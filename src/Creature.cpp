@@ -23,6 +23,18 @@ const std::vector<Species>& allSpecies() {
          {tackle, {"Leaf Dart", Type::Grass, 45, 95}, {"Bramble", Type::Grass, 70, 70}}},
         {"Fluffowl", Type::Normal, 42, 45, 40, 58, 55,
          {tackle, {"Peck", Type::Normal, 45, 95}}},
+        // Found in the Whispering Woods
+        {"Magmole", Type::Fire, 58, 66, 58, 38, 90,
+         {tackle, {"Ember", Type::Fire, 45, 95}, {"Lava Claw", Type::Fire, 60, 90},
+          {"Body Slam", Type::Normal, 65, 85}}, 1},
+        {"Ripplefin", Type::Water, 54, 60, 48, 68, 90,
+         {tackle, {"Splash Jet", Type::Water, 45, 95}, {"Riptide", Type::Water, 60, 90},
+          {"Fin Slash", Type::Normal, 55, 95}}, 1},
+        {"Mossback", Type::Grass, 70, 52, 70, 28, 90,
+         {tackle, {"Leaf Dart", Type::Grass, 45, 95}, {"Vine Crush", Type::Grass, 60, 90},
+          {"Shell Bash", Type::Normal, 60, 90}}, 1},
+        {"Glimmoth", Type::Normal, 50, 58, 46, 72, 85,
+         {tackle, {"Gust", Type::Normal, 50, 95}, {"Dazzle", Type::Normal, 75, 70}}, 1},
     };
     return species;
 }

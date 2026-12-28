@@ -17,6 +17,7 @@ struct NpcInfo {
 
     QString id; // stored in save files, so don't change it once released
     QString name;
+    QString map; // MapInfo id
     QPoint tile;
     Direction facing;
     QColor shirt, cap;
@@ -25,6 +26,7 @@ struct NpcInfo {
     QStringList defeated;        // said right after losing
     QStringList afterwards;      // said when talked to after losing
     Bag reward = {0, 0};         // given once, for winning
+    std::vector<QPoint> stepAside = {}; // if set, moves to one of these once beaten
     int sight = 3;               // how many tiles ahead a trainer notices you
 
     bool isTrainer() const { return !party.empty(); }
@@ -39,6 +41,8 @@ public:
     explicit Npc(const NpcInfo& info);
 
     const NpcInfo& info() const { return m_info; }
+    QPoint tile() const { return m_tile; }
+    void moveTo(QPoint tile);
     void face(Direction dir);
     void setAlert(bool alert); // show a "!" bubble
 
@@ -48,6 +52,7 @@ public:
 
 private:
     const NpcInfo& m_info; // lives in allNpcs()
+    QPoint m_tile;
     Direction m_facing;
     bool m_alert = false;
 };

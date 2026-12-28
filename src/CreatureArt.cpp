@@ -30,8 +30,46 @@ QFont pixelFont(int size) {
     return font;
 }
 
+// The second look for each type, used by creatures from the woods.
+static QColor woodsColor(Type type) {
+    switch (type) {
+    case Type::Fire:   return QColor(176, 68, 64);
+    case Type::Water:  return QColor(56, 168, 168);
+    case Type::Grass:  return QColor(124, 140, 68);
+    case Type::Normal: break;
+    }
+    return QColor(160, 132, 196);
+}
+
+static void drawWoodsFeatures(QPainter* p, Type type) {
+    switch (type) {
+    case Type::Fire: // row of spikes
+        p->drawPolygon(QPolygonF({{8, 18}, {9, 5}, {18, 11}}));
+        p->drawPolygon(QPolygonF({{17, 12}, {24, -2}, {31, 12}}));
+        p->drawPolygon(QPolygonF({{40, 18}, {39, 5}, {30, 11}}));
+        break;
+    case Type::Water: // side fins and crest
+        p->drawPolygon(QPolygonF({{9, 20}, {-3, 14}, {0, 34}, {9, 32}}));
+        p->drawPolygon(QPolygonF({{39, 20}, {51, 14}, {48, 34}, {39, 32}}));
+        p->drawPolygon(QPolygonF({{18, 11}, {30, -1}, {31, 12}}));
+        break;
+    case Type::Grass: // wide shell
+        p->drawEllipse(QRectF(-1, 4, 50, 36));
+        break;
+    case Type::Normal: // big wings and antennae
+        p->drawEllipse(QRectF(-5, 8, 20, 17));
+        p->drawEllipse(QRectF(33, 8, 20, 17));
+        p->drawEllipse(QRectF(-1, 24, 14, 12));
+        p->drawEllipse(QRectF(35, 24, 14, 12));
+        p->drawPolygon(QPolygonF({{17, 11}, {13, -2}, {20, 10}}));
+        p->drawPolygon(QPolygonF({{31, 11}, {35, -2}, {28, 10}}));
+        break;
+    }
+}
+
 void drawCreature(QPainter* p, const Species& species, QPointF topLeft, bool fromBehind) {
-    const QColor body = typeColor(species.type);
+    const bool woods = species.look == 1;
+    const QColor body = woods ? woodsColor(species.type) : typeColor(species.type);
     p->save();
     p->translate(topLeft);
     p->setPen(Qt::NoPen);
@@ -39,7 +77,9 @@ void drawCreature(QPainter* p, const Species& species, QPointF topLeft, bool fro
     p->drawEllipse(QRectF(2, 40, 44, 9));
 
     p->setBrush(body.darker(125));
-    switch (species.type) {
+    if (woods)
+        drawWoodsFeatures(p, species.type);
+    else switch (species.type) {
     case Type::Fire: // pointed ears
         p->drawPolygon(QPolygonF({{9, 20}, {11, 1}, {23, 12}}));
         p->drawPolygon(QPolygonF({{39, 20}, {37, 1}, {25, 12}}));

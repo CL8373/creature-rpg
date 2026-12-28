@@ -19,6 +19,8 @@ add_executable(CreatureRPG
     src/Person.cpp
     src/Npc.h
     src/Npc.cpp
+    src/World.h
+    src/World.cpp
     src/Bag.h
     src/Pickup.h
     src/Pickup.cpp
@@ -63,3 +65,10 @@ add_executable(SaveTests tests/save_tests.cpp src/Creature.cpp src/Battle.cpp sr
 target_include_directories(SaveTests PRIVATE src)
 target_link_libraries(SaveTests PRIVATE Qt6::Core)
 add_test(NAME SaveTests COMMAND SaveTests)
+
+# Checks that maps, exits, characters and items fit together.
+add_executable(WorldTests tests/world_tests.cpp src/World.cpp src/TileMap.cpp src/Npc.cpp
+    src/Person.cpp src/Pickup.cpp src/CreatureArt.cpp src/Creature.cpp)
+target_include_directories(WorldTests PRIVATE src)
+target_link_libraries(WorldTests PRIVATE Qt6::Widgets)
+add_test(NAME WorldTests COMMAND WorldTests)

@@ -34,12 +34,13 @@ In the overworld: Enter, Space or Z talks to the person you are facing. P (or En
 
 ## Playing
 
-- Each step in tall grass has a 10% chance of a wild battle. The grass in the east has tougher creatures.
+- Each step in tall grass has a 10% chance of a wild battle. Grass further from the start has tougher creatures.
 - **Fight** to earn XP, open your **Bag** to throw a capture orb (up to 6 in your party; easier at low HP) or use a potion (heals 20 HP), **Swap** to send out the next healthy creature, or **Run**.
 - Fire beats grass, grass beats water, water beats fire.
 - You start with 5 capture orbs and 3 potions. Find more in pouches on the map, by beating trainers, and sometimes from wild creatures you defeat.
 - Trainers challenge you when you walk into their line of sight. You can't catch their creatures or run away, but they give 50% more XP. Each one can be beaten once.
-- Step on the pad with the red cross to heal. If your whole party faints, you return to the start, healed.
+- Beat Captain Sol at the end of the meadow path to reach the Whispering Woods.
+- Step on the pad with the red cross to heal. If your whole party faints, you return to the last pad you used, healed.
 - The first healthy creature in your party is sent into battle first.
 - The game saves by itself after battles, after healing, when you leave the party screen and when you close the window. The save is `%APPDATA%\CreatureRPG\save.json` on Windows; delete it to start over.
 
@@ -51,6 +52,7 @@ In the overworld: Enter, Space or Z talks to the person you are facing. P (or En
 | `src/Game.*` | Scene, game loop (`tick`), input, camera, tile-entered events |
 | `src/TileMap.*` | Map data, walkability, drawing tiles |
 | `src/Player.*` | Grid position, smooth step animation, drawing the player |
+| `src/World.*` | The maps, their wild creatures, and the exits between them |
 | `src/Npc.*` | Characters and trainers: where they stand, what they say, their creatures |
 | `src/Bag.h` | Items the player carries |
 | `src/Pickup.*` | Items lying on the map |
@@ -61,10 +63,10 @@ In the overworld: Enter, Space or Z talks to the person you are facing. P (or En
 | `src/PartyScene.*` | Party screen: details and reordering |
 | `src/CreatureArt.*` | Drawing helpers shared by the battle and party screens |
 | `src/SaveGame.*` | Reading and writing the save file (JSON) |
-| `tests/` | Tests for the battle rules and save files |
+| `tests/` | Tests for the battle rules, save files, and maps |
 
 ## Next steps
 
 1. Replace the placeholder drawing with sprite sheets (`QPixmap` and source rects).
-2. Load maps exported from the Tiled editor as JSON instead of the hardcoded `kStarterMap`.
-3. Add a second map, with doors or paths that lead between maps.
+2. Load maps exported from the Tiled editor as JSON instead of the hand-written ones in `World.cpp`.
+3. Add sound effects and music.

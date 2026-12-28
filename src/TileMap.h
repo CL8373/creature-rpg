@@ -19,7 +19,9 @@ public:
 
     Tile tileAt(int x, int y) const;
     bool isWalkable(int x, int y) const;
-    void addObstacle(QPoint tile) { m_obstacles.append(tile); } // e.g. a person
+    // Tiles blocked by people.
+    void addObstacle(QPoint tile) { m_obstacles.append(tile); }
+    void removeObstacle(QPoint tile) { m_obstacles.removeOne(tile); }
 
     QRectF boundingRect() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
